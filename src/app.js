@@ -83,6 +83,45 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+export function photometrySummary(r, t, fmt) {
+  if (!r) return '';
+  if (!(r.lux > 0.5)) return t('There is too little light for a reliable colour reading.');
+  const illuminance = t('The sensor measured {lux} lux here. How much light you need depends on the task.', { lux: fmt.lux(r.lux) });
+  if (!Number.isFinite(r.cct)) return `${illuminance} ${t('The meter could not determine the colour of the light.')}`;
+
+  const colour = r.cct < 3500 ? 'Warm white light.' : r.cct <= 4500 ? 'Neutral white light.' : 'Cool white light.';
+  const parts = [t(colour), illuminance];
+  if (r.duv >= 0.003) parts.push(t('The light leans green.'));
+  if (r.duv <= -0.003) parts.push(t('The light leans pink.'));
+  if (Number.isFinite(r.Ra)) {
+    parts.push(t(r.Ra >= 90 ? 'The overall colour rendering score is close to the reference.' : 'The overall colour rendering score shows some difference from the reference.'));
+    if (Number.isFinite(r.R?.[8]) && r.R[8] <= r.Ra - 15) {
+      parts.push(t('Deep red is reproduced less faithfully than the overall score suggests.'));
+    }
+  }
+  return parts.join(' ');
+}
+
+export function flickerSummary(f, t, fmt) {
+  if (f.saturated) {
+    const summary = t('Too much light — {percent}% of the samples are pinned at the sensor’s ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.', { percent: Math.round(f.saturatedFraction * 100) });
+    return summary + (f.detected ? t(' The observed {depth}% is a lower bound.', { depth: fmt.fixed(f.modulationDepth) }) : '');
+  }
+  if (f.slack) return t('Unexpected waveform layout. This capture could not be assessed.');
+  if (f.pedestalSuspect || f.lowSignal) return t('Too little light reached the sensor for a trustworthy flicker measurement. Move the meter closer or use a brighter setting.');
+  if (!f.detected) return t('The meter found no flicker above its detection threshold.');
+  if (f.nearNyquist) return t('The measured frequency is close to the meter’s limit for this mode. The true frequency may be higher, so there is no IEEE rating.');
+  if (!f.frequencyConfident) return t('The sensor recorded changes in light level but found no clear repetition rate. An IEEE rating needs both the depth and the frequency.');
+
+  const ratings = {
+    'no-risk': 'The result falls in the IEEE zone where no effects were observed in the research behind the recommendation.',
+    'low-risk': 'At this frequency, the measured changes in light level are within the IEEE low-risk limits.',
+    'high-risk': 'At this frequency, the measured changes in light level exceed the IEEE low-risk limits.',
+    unknown: 'This reading does not have an IEEE rating.',
+  };
+  return t(ratings[f.risk] ?? ratings.unknown);
+}
+
 // ---------------------------------------------------------------------------
 // Markup
 // ---------------------------------------------------------------------------
@@ -177,6 +216,7 @@ function template() {
     <div data-el="cs-wrap"><dt>${msg("Circadian")} <small>CS</small> ${helpMark("cs")}</dt><dd data-el="cs">–</dd></div>
     <div><dt>u, v <small>CIE 1960</small> ${helpMark("uv")}</dt><dd data-el="uv" class="slm__small">–</dd></div>
   </dl>
+  <p class="slm__summary slm__summary--live" data-el="live-summary" hidden></p>
   <figure class="slm__cie">
     <figcaption>${msg("CIE 1931 · dashed line indicates the Planckian locus")}</figcaption>
     <svg viewBox="0 0 390 372" role="img" ${msgAttr("aria-label", "CIE 1931 chromaticity diagram")}>
@@ -211,6 +251,7 @@ function template() {
       <div><dt>${msg("Source")} <small>${msg("what is causing it")}</small> ${helpMark("kind")}</dt><dd data-el="flicker-kind">–</dd></div>
       <div><dt>IEEE 1789-2015 ${helpMark("zone")}</dt><dd data-el="flicker-zone">–</dd></div>
     </dl>
+    <p class="slm__summary slm__summary--flicker" data-el="flicker-note"></p>
     <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 500 172" role="img" ${msgAttr("aria-label", "Flicker waveform")}></svg>
     <dl class="slm__metrics slm__wave-stats" ${msgAttr("aria-label", "Estimated illuminance statistics")}>
       <div><dt>${msg("Minimum")} <small>${msg("lx")}</small> ${helpMark("min")}</dt><dd data-el="wave-min">–</dd></div>
@@ -225,7 +266,6 @@ function template() {
         ${msg(RISK_LABEL['high-risk'])}
       </figcaption>
     </figure>
-    <p class="slm__flicker-note" data-el="flicker-note"></p>
   </div>
 </section>
 
@@ -728,6 +768,9 @@ export function mount(root) {
   // -- live render ----------------------------------------------------------
   function renderLive(r) {
     const lit = r && r.lux > 0.5 && Number.isFinite(r.cct);
+    const summary = els['live-summary'];
+    summary.hidden = !r;
+    summary.textContent = photometrySummary(r, t, fmt);
     els.cct.textContent = lit ? fmt.int(r.cct) : '–';
     els.lux.textContent = r ? fmt.lux(r.lux) : '–';
     els.duv.textContent = lit ? fmt.signed(r.duv, 4) : '–';
@@ -824,30 +867,6 @@ export function mount(root) {
     toast('Flicker measurement complete');
   }));
 
-  function flickerNote(f) {
-    if (f.saturated) {
-      const summary = t('Too much light — {percent}% of the samples are pinned at the sensor’s ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.', { percent: Math.round(f.saturatedFraction * 100) });
-      return summary + (f.detected ? t(' The observed {depth}% is a lower bound.', { depth: fmt.fixed(f.modulationDepth) }) : '');
-    }
-    if (f.slack) return t('Unexpected waveform layout. This capture could not be assessed.');
-
-    const keys = {
-      none: 'Nothing rose above the sensor’s own noise, so any real flicker is smaller than the meter can see.',
-      pwm: 'The driver switches the light fully off and on. This is the kind that causes stroboscopic effects, and it is a design choice.',
-      'mains-ripple': 'Twice the mains frequency — the supply is not fully smoothed. Visible to some people at depth.',
-      ripple: 'A smooth wobble in the supply rather than switching, too fast to see.',
-      broadband: 'Real, measurable modulation, but spread across frequencies rather than one - a noisy or drifting driver.',
-    };
-    let note = t(keys[f.kind]);
-    if (f.kind === 'none' && f.lowSignal) {
-      note = t('Too little light reached the sensor for a trustworthy flicker measurement - move closer or brighten the source. The trace above is raw sensor output.');
-    }
-    if (f.kind === 'none' && f.pedestalSuspect) {
-      note = t('Too little light to measure flicker at all: the sensor read {min}–{max} counts out of 4095, near its dark offset. The chart shows the raw sensor output. Move much closer or measure a brighter source.', { min: f.rawMin, max: f.rawMax });
-    }
-    return note + (f.nearNyquist ? t(' ⚠ Close to the fastest this mode can see, so the frequency may be an alias of something faster.') : '');
-  }
-
   function renderFlicker(f) {
     els['flicker-body'].hidden = !f;
     if (!f) {
@@ -871,7 +890,7 @@ export function mount(root) {
     els['flicker-zone'].textContent = t(RISK_LABEL[f.risk]);
     els['flicker-risk'].textContent = t(f.saturated ? 'Too much light' : f.detected ? RISK_LABEL[f.risk] : FLICKER_KIND_LABEL.none);
     els['flicker-risk'].hidden = false;
-    els['flicker-note'].textContent = flickerNote(f);
+    els['flicker-note'].textContent = flickerSummary(f, t, fmt);
     const wave = waveformDisplay(f, f.lux);
     els['flicker-wave'].innerHTML = waveformSvg(wave, t);
     for (const key of ['min', 'max', 'mean']) els[`wave-${key}`].textContent = fmt.lux(wave.stats?.[key]);

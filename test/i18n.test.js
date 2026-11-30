@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createLanguage, METRIC_HELP, readingCount, uiText } from '../src/i18n.js';
+import { flickerSummary, photometrySummary } from '../src/app.js';
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -59,4 +60,25 @@ test('metric help is translated and readings use the correct plural form', () =>
   assert.match(readingCount('ru', 21), /^21 замер сохранён /);
   assert.match(readingCount('ru', 22), /^22 замера сохранено /);
   assert.match(readingCount('ru', 11), /^11 замеров сохранено /);
+});
+
+test('the photometry summary explains warm light and weaker red rendering in the selected language', () => {
+  const reading = { cct: 2853, lux: 70.5, duv: 0.001, Ra: 90.3, R: [...Array(8).fill(90), 45.5] };
+  const format = { lux: (lux) => String(lux).replace('.', ',') };
+  const ru = (message, values) => uiText('ru', message, values);
+  assert.match(photometrySummary(reading, ru, format), /Тёплый белый свет.*70,5 лк.*Насыщенный красный передаётся хуже/);
+  assert.doesNotMatch(photometrySummary(reading, ru, format), /зелёного/);
+  assert.match(photometrySummary({ ...reading, cct: 5000, duv: -0.004 }, uiText.bind(null, 'en'), format), /Cool white light.*leans pink/);
+  assert.equal(photometrySummary(null, ru, format), '');
+});
+
+test('the flicker summary distinguishes unavailable ratings from detection and assessed zones', () => {
+  const ru = uiText.bind(null, 'ru');
+  const describe = (result) => flickerSummary(result, ru, {});
+  const measured = { detected: true, frequencyConfident: true, risk: 'low-risk' };
+  assert.match(describe({ ...measured, frequencyConfident: false, risk: 'unknown' }), /записал колебания.*частоту не удалось.*оценки по IEEE/);
+  assert.match(describe({ detected: false }), /не обнаружил мерцания выше порога/);
+  assert.match(describe({ ...measured, lowSignal: true }), /мало для надёжного замера/);
+  assert.match(describe(measured), /укладывается в предел низкого риска/);
+  assert.match(describe({ ...measured, risk: 'high-risk' }), /превышает предел низкого риска/);
 });

@@ -128,8 +128,8 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__live {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'heading cie' 'hero cie' 'metrics cie' 'cri cie' 'spectrum spectrum';
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas: 'heading cie' 'hero cie' 'metrics cie' 'summary cie' 'cri cie' 'spectrum spectrum';
+  grid-template-rows: auto auto auto auto 1fr auto;
   gap: 18px 30px;
   padding: 24px 26px;
   margin: 0 0 18px;
@@ -185,7 +185,14 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__risk-chart figcaption span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #3a9d5d; }
 .slm__risk-chart figcaption span:nth-child(2)::before { background: #e8a33a; }
 .slm__risk-chart figcaption span:nth-child(3)::before { background: #c0392b; }
-.slm__flicker-note { font-size: 12.5px; color: var(--slm-gray); margin: 10px 0 0; line-height: 1.5; }
+.slm .slm__summary {
+  padding: 10px 14px;
+  border-left: 2px solid var(--slm-border);
+  background: var(--slm-subtle);
+  line-height: 1.45;
+}
+.slm__summary--live { grid-area: summary; }
+.slm .slm__summary--flicker { margin-top: 16px; }
 
 /* reading log */
 .slm__log { background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: var(--slm-radius); padding: 22px 26px 24px; }
@@ -242,7 +249,7 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 @media (max-width: 760px) {
   .slm__live {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'heading' 'hero' 'metrics' 'cri' 'cie' 'spectrum';
+    grid-template-areas: 'heading' 'hero' 'metrics' 'summary' 'cri' 'cie' 'spectrum';
     grid-template-rows: auto;
     padding: 20px;
   }

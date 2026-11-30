@@ -140,8 +140,8 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__live {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'heading cie' 'hero cie' 'metrics cie' 'cri cie' 'spectrum spectrum';
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas: 'heading cie' 'hero cie' 'metrics cie' 'summary cie' 'cri cie' 'spectrum spectrum';
+  grid-template-rows: auto auto auto auto 1fr auto;
   gap: 18px 30px;
   padding: 24px 26px;
   margin: 0 0 18px;
@@ -197,7 +197,14 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__risk-chart figcaption span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #3a9d5d; }
 .slm__risk-chart figcaption span:nth-child(2)::before { background: #e8a33a; }
 .slm__risk-chart figcaption span:nth-child(3)::before { background: #c0392b; }
-.slm__flicker-note { font-size: 12.5px; color: var(--slm-gray); margin: 10px 0 0; line-height: 1.5; }
+.slm .slm__summary {
+  padding: 10px 14px;
+  border-left: 2px solid var(--slm-border);
+  background: var(--slm-subtle);
+  line-height: 1.45;
+}
+.slm__summary--live { grid-area: summary; }
+.slm .slm__summary--flicker { margin-top: 16px; }
 
 /* reading log */
 .slm__log { background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: var(--slm-radius); padding: 22px 26px 24px; }
@@ -254,7 +261,7 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 @media (max-width: 760px) {
   .slm__live {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'heading' 'hero' 'metrics' 'cri' 'cie' 'spectrum';
+    grid-template-areas: 'heading' 'hero' 'metrics' 'summary' 'cri' 'cie' 'spectrum';
     grid-template-rows: auto;
     padding: 20px;
   }
@@ -3352,6 +3359,17 @@ const RU_MESSAGES = {
   'Apply': 'Применить',
   'Reset to 1': 'Сбросить до 1',
   'Photometry': 'Фотометрия',
+  'There is too little light for a reliable colour reading.': 'Света слишком мало, чтобы надёжно определить его цвет.',
+  'The meter could not determine the colour of the light.': 'Прибору не удалось определить цвет света.',
+  'Warm white light.': 'Тёплый белый свет.',
+  'Neutral white light.': 'Нейтральный белый свет.',
+  'Cool white light.': 'Холодный белый свет.',
+  'The sensor measured {lux} lux here. How much light you need depends on the task.': 'В точке замера {lux} лк. Сколько света нужно, зависит от задачи.',
+  'The light leans green.': 'Есть сдвиг в сторону зелёного.',
+  'The light leans pink.': 'Есть сдвиг в сторону розового.',
+  'The overall colour rendering score is close to the reference.': 'По общему индексу цвета в среднем близки к эталону.',
+  'The overall colour rendering score shows some difference from the reference.': 'По общему индексу есть отклонение от эталонной цветопередачи.',
+  'Deep red is reproduced less faithfully than the overall score suggests.': 'Насыщенный красный передаётся хуже, чем можно ожидать по общему индексу.',
   'Colour temperature': 'Цветовая температура',
   'Illuminance': 'Освещённость',
   'Tint': 'Оттенок',
@@ -3482,14 +3500,14 @@ const RU_MESSAGES = {
   'Too much light — {percent}% of the samples are pinned at the sensor’s ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.': 'Слишком много света. {percent}% отсчётов достигли предела датчика, поэтому осциллограмма сглажена, а глубина мерцания занижена. Отодвиньте прибор или уменьшите яркость и повторите замер.',
   ' The observed {depth}% is a lower bound.': ' Измеренные {depth}% — нижняя граница.',
   'Unexpected waveform layout. This capture could not be assessed.': 'Неожиданный формат осциллограммы. Оценить мерцание по этому замеру не удалось.',
-  'Too little light to measure flicker at all: the sensor read {min}–{max} counts out of 4095, near its dark offset. The chart shows the raw sensor output. Move much closer or measure a brighter source.': 'Света слишком мало для оценки мерцания. Датчик выдал {min}–{max} отсчётов из 4095, что близко к его уровню в темноте. На графике показан исходный сигнал. Поднесите прибор ближе или измерьте более яркий источник.',
-  'Too little light reached the sensor for a trustworthy flicker measurement - move closer or brighten the source. The trace above is raw sensor output.': 'Света слишком мало для надёжного замера. Поднесите прибор ближе или увеличьте яркость источника. На графике показан исходный сигнал датчика.',
-  'Nothing rose above the sensor’s own noise, so any real flicker is smaller than the meter can see.': 'Сигнал не превысил собственный шум датчика. Если мерцание есть, оно ниже порога обнаружения прибора.',
-  'The driver switches the light fully off and on. This is the kind that causes stroboscopic effects, and it is a design choice.': 'Драйвер полностью включает и выключает свет. Такой способ регулирования может вызывать стробоскопический эффект.',
-  'Twice the mains frequency — the supply is not fully smoothed. Visible to some people at depth.': 'Пульсации на удвоенной частоте сети. При большой глубине они могут быть заметны.',
-  'A smooth wobble in the supply rather than switching, too fast to see.': 'Быстрые плавные колебания питания, которые сложно заметить глазом.',
-  'Real, measurable modulation, but spread across frequencies rather than one - a noisy or drifting driver.': 'Модуляция распределена по нескольким частотам. Возможны шум или нестабильность драйвера.',
-  ' ⚠ Close to the fastest this mode can see, so the frequency may be an alias of something faster.': ' ⚠ Частота близка к пределу этого режима. Фактическая частота может быть выше.',
+  'Too little light reached the sensor for a trustworthy flicker measurement. Move the meter closer or use a brighter setting.': 'Света слишком мало для надёжного замера мерцания. Поднесите прибор ближе или увеличьте яркость источника.',
+  'The meter found no flicker above its detection threshold.': 'Прибор не обнаружил мерцания выше порога чувствительности.',
+  'The measured frequency is close to the meter’s limit for this mode. The true frequency may be higher, so there is no IEEE rating.': 'Частота близка к пределу этого режима. Фактическая частота может быть выше, поэтому оценки по IEEE нет.',
+  'The sensor recorded changes in light level but found no clear repetition rate. An IEEE rating needs both the depth and the frequency.': 'Датчик записал колебания яркости, но их частоту не удалось определить. Для оценки по IEEE нужны и глубина, и частота.',
+  'The result falls in the IEEE zone where no effects were observed in the research behind the recommendation.': 'Результат попал в зону IEEE, где в исследованиях, на которых основана рекомендация, эффектов не наблюдали.',
+  'At this frequency, the measured changes in light level are within the IEEE low-risk limits.': 'При этой частоте глубина колебаний укладывается в предел низкого риска по IEEE.',
+  'At this frequency, the measured changes in light level exceed the IEEE low-risk limits.': 'При этой частоте глубина колебаний превышает предел низкого риска по IEEE.',
+  'This reading does not have an IEEE rating.': 'Для этого замера нет оценки по IEEE.',
   'Reading {number}': 'Замер {number}',
   'Logged {cct} K · {lux} lux': 'Сохранено: {cct} К · {lux} лк',
   '{depth}% broadband': '{depth}% · широкополосное',
@@ -3698,6 +3716,45 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+function photometrySummary(r, t, fmt) {
+  if (!r) return '';
+  if (!(r.lux > 0.5)) return t('There is too little light for a reliable colour reading.');
+  const illuminance = t('The sensor measured {lux} lux here. How much light you need depends on the task.', { lux: fmt.lux(r.lux) });
+  if (!Number.isFinite(r.cct)) return `${illuminance} ${t('The meter could not determine the colour of the light.')}`;
+
+  const colour = r.cct < 3500 ? 'Warm white light.' : r.cct <= 4500 ? 'Neutral white light.' : 'Cool white light.';
+  const parts = [t(colour), illuminance];
+  if (r.duv >= 0.003) parts.push(t('The light leans green.'));
+  if (r.duv <= -0.003) parts.push(t('The light leans pink.'));
+  if (Number.isFinite(r.Ra)) {
+    parts.push(t(r.Ra >= 90 ? 'The overall colour rendering score is close to the reference.' : 'The overall colour rendering score shows some difference from the reference.'));
+    if (Number.isFinite(r.R?.[8]) && r.R[8] <= r.Ra - 15) {
+      parts.push(t('Deep red is reproduced less faithfully than the overall score suggests.'));
+    }
+  }
+  return parts.join(' ');
+}
+
+function flickerSummary(f, t, fmt) {
+  if (f.saturated) {
+    const summary = t('Too much light — {percent}% of the samples are pinned at the sensor’s ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.', { percent: Math.round(f.saturatedFraction * 100) });
+    return summary + (f.detected ? t(' The observed {depth}% is a lower bound.', { depth: fmt.fixed(f.modulationDepth) }) : '');
+  }
+  if (f.slack) return t('Unexpected waveform layout. This capture could not be assessed.');
+  if (f.pedestalSuspect || f.lowSignal) return t('Too little light reached the sensor for a trustworthy flicker measurement. Move the meter closer or use a brighter setting.');
+  if (!f.detected) return t('The meter found no flicker above its detection threshold.');
+  if (f.nearNyquist) return t('The measured frequency is close to the meter’s limit for this mode. The true frequency may be higher, so there is no IEEE rating.');
+  if (!f.frequencyConfident) return t('The sensor recorded changes in light level but found no clear repetition rate. An IEEE rating needs both the depth and the frequency.');
+
+  const ratings = {
+    'no-risk': 'The result falls in the IEEE zone where no effects were observed in the research behind the recommendation.',
+    'low-risk': 'At this frequency, the measured changes in light level are within the IEEE low-risk limits.',
+    'high-risk': 'At this frequency, the measured changes in light level exceed the IEEE low-risk limits.',
+    unknown: 'This reading does not have an IEEE rating.',
+  };
+  return t(ratings[f.risk] ?? ratings.unknown);
+}
+
 // ---------------------------------------------------------------------------
 // Markup
 // ---------------------------------------------------------------------------
@@ -3792,6 +3849,7 @@ function template() {
     <div data-el="cs-wrap"><dt>${msg("Circadian")} <small>CS</small> ${helpMark("cs")}</dt><dd data-el="cs">–</dd></div>
     <div><dt>u, v <small>CIE 1960</small> ${helpMark("uv")}</dt><dd data-el="uv" class="slm__small">–</dd></div>
   </dl>
+  <p class="slm__summary slm__summary--live" data-el="live-summary" hidden></p>
   <figure class="slm__cie">
     <figcaption>${msg("CIE 1931 · dashed line indicates the Planckian locus")}</figcaption>
     <svg viewBox="0 0 390 372" role="img" ${msgAttr("aria-label", "CIE 1931 chromaticity diagram")}>
@@ -3826,6 +3884,7 @@ function template() {
       <div><dt>${msg("Source")} <small>${msg("what is causing it")}</small> ${helpMark("kind")}</dt><dd data-el="flicker-kind">–</dd></div>
       <div><dt>IEEE 1789-2015 ${helpMark("zone")}</dt><dd data-el="flicker-zone">–</dd></div>
     </dl>
+    <p class="slm__summary slm__summary--flicker" data-el="flicker-note"></p>
     <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 500 172" role="img" ${msgAttr("aria-label", "Flicker waveform")}></svg>
     <dl class="slm__metrics slm__wave-stats" ${msgAttr("aria-label", "Estimated illuminance statistics")}>
       <div><dt>${msg("Minimum")} <small>${msg("lx")}</small> ${helpMark("min")}</dt><dd data-el="wave-min">–</dd></div>
@@ -3840,7 +3899,6 @@ function template() {
         ${msg(RISK_LABEL['high-risk'])}
       </figcaption>
     </figure>
-    <p class="slm__flicker-note" data-el="flicker-note"></p>
   </div>
 </section>
 
@@ -4343,6 +4401,9 @@ function mount(root) {
   // -- live render ----------------------------------------------------------
   function renderLive(r) {
     const lit = r && r.lux > 0.5 && Number.isFinite(r.cct);
+    const summary = els['live-summary'];
+    summary.hidden = !r;
+    summary.textContent = photometrySummary(r, t, fmt);
     els.cct.textContent = lit ? fmt.int(r.cct) : '–';
     els.lux.textContent = r ? fmt.lux(r.lux) : '–';
     els.duv.textContent = lit ? fmt.signed(r.duv, 4) : '–';
@@ -4439,30 +4500,6 @@ function mount(root) {
     toast('Flicker measurement complete');
   }));
 
-  function flickerNote(f) {
-    if (f.saturated) {
-      const summary = t('Too much light — {percent}% of the samples are pinned at the sensor’s ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.', { percent: Math.round(f.saturatedFraction * 100) });
-      return summary + (f.detected ? t(' The observed {depth}% is a lower bound.', { depth: fmt.fixed(f.modulationDepth) }) : '');
-    }
-    if (f.slack) return t('Unexpected waveform layout. This capture could not be assessed.');
-
-    const keys = {
-      none: 'Nothing rose above the sensor’s own noise, so any real flicker is smaller than the meter can see.',
-      pwm: 'The driver switches the light fully off and on. This is the kind that causes stroboscopic effects, and it is a design choice.',
-      'mains-ripple': 'Twice the mains frequency — the supply is not fully smoothed. Visible to some people at depth.',
-      ripple: 'A smooth wobble in the supply rather than switching, too fast to see.',
-      broadband: 'Real, measurable modulation, but spread across frequencies rather than one - a noisy or drifting driver.',
-    };
-    let note = t(keys[f.kind]);
-    if (f.kind === 'none' && f.lowSignal) {
-      note = t('Too little light reached the sensor for a trustworthy flicker measurement - move closer or brighten the source. The trace above is raw sensor output.');
-    }
-    if (f.kind === 'none' && f.pedestalSuspect) {
-      note = t('Too little light to measure flicker at all: the sensor read {min}–{max} counts out of 4095, near its dark offset. The chart shows the raw sensor output. Move much closer or measure a brighter source.', { min: f.rawMin, max: f.rawMax });
-    }
-    return note + (f.nearNyquist ? t(' ⚠ Close to the fastest this mode can see, so the frequency may be an alias of something faster.') : '');
-  }
-
   function renderFlicker(f) {
     els['flicker-body'].hidden = !f;
     if (!f) {
@@ -4486,7 +4523,7 @@ function mount(root) {
     els['flicker-zone'].textContent = t(RISK_LABEL[f.risk]);
     els['flicker-risk'].textContent = t(f.saturated ? 'Too much light' : f.detected ? RISK_LABEL[f.risk] : FLICKER_KIND_LABEL.none);
     els['flicker-risk'].hidden = false;
-    els['flicker-note'].textContent = flickerNote(f);
+    els['flicker-note'].textContent = flickerSummary(f, t, fmt);
     const wave = waveformDisplay(f, f.lux);
     els['flicker-wave'].innerHTML = waveformSvg(wave, t);
     for (const key of ['min', 'max', 'mean']) els[`wave-${key}`].textContent = fmt.lux(wave.stats?.[key]);
