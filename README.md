@@ -8,6 +8,21 @@ MIT licence.
 
 Run `npm run serve` from the repository and open http://localhost:8080/ in Chrome or Edge. Run `npm run build` to generate `dist/index.html` with the CSS and JavaScript inlined. Serve that file as the entry point of any static HTTPS host. Web Bluetooth requires a secure context, which includes localhost. Ubuntu Condensed loads from Google Fonts when available.
 
+### Deploy from GitHub
+
+Connect `maaad/lightmeter` to the `lightmeter` Worker through the Cloudflare Workers and Pages GitHub app. Configure [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) with these settings.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | Repository root (`/`) |
+| Production branch | `main` |
+| Build variables | `NODE_VERSION=24`, `SKIP_DEPENDENCY_INSTALL=true` |
+| Build command | `npm ci --ignore-scripts && npm test && npm run build && npm run dry-run` |
+| Deploy command | `npm run deploy` |
+| Non-production branch builds | Disabled |
+
+GitHub Actions uses a GitHub-hosted Ubuntu 24.04 runner to check pull requests and pushes to `main`, including whether the committed `dist/` matches the sources. On production pushes, Workers Builds installs the locked dependencies, runs the tests and publishes `dist/` to `lightmeter.<account-subdomain>.workers.dev`. The site uses static assets and requires no runtime secrets or GitHub Actions deployment secrets.
+
 ## Using it
 
 1. Chrome or Edge (desktop or Android). Safari and Firefox lack Web Bluetooth; on iPhone/iPad use [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055).
