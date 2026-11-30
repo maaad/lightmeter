@@ -22,11 +22,6 @@ export function xyToUv(x, y) {
   return [(4 * x) / d, (6 * y) / d];
 }
 
-export function uvToXy(u, v) {
-  const d = 2 * u - 8 * v + 4;
-  return [(3 * u) / d, (2 * v) / d];
-}
-
 /** CIE 1964 U*V*W* relative to a reference white (u0, v0). */
 export function xyzToUvw(XYZ, u0, v0) {
   const [x, y] = xyzToXy(XYZ[0], XYZ[1], XYZ[2]);
@@ -332,25 +327,6 @@ export function batteryFromMv(mv) {
 // ---------------------------------------------------------------------------
 // Display helpers
 // ---------------------------------------------------------------------------
-
-/** Approximate sRGB of a blackbody at `kelvin` (Tanner Helland fit), as a CSS colour. */
-export function cctToCss(kelvin) {
-  const k = Math.min(12000, Math.max(1200, kelvin)) / 100;
-  let r;
-  let g;
-  let b;
-  if (k <= 66) {
-    r = 255;
-    g = 99.4708025861 * Math.log(k) - 161.1195681661;
-    b = k <= 19 ? 0 : 138.5177312231 * Math.log(k - 10) - 305.0447927307;
-  } else {
-    r = 329.698727446 * (k - 60) ** -0.1332047592;
-    g = 288.1221695283 * (k - 60) ** -0.0755148492;
-    b = 255;
-  }
-  const c = (v) => Math.round(Math.min(255, Math.max(0, v)));
-  return `rgb(${c(r)}, ${c(g)}, ${c(b)})`;
-}
 
 /** Approximate sRGB of a visible wavelength (nm) for spectrum bars. */
 export function wavelengthToCss(nm) {

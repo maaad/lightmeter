@@ -12,7 +12,6 @@ import { xyzToXy, xyToUv, cctFromXy, duvFromUv, tintFromXy, interpolateSpd, calc
 import { LM4_POLY, LM4_POWERS } from './lm4-model-data.js';
 
 export const LM4_WAVELENGTHS = [415, 445, 480, 515, 555, 590, 630, 680];
-export const LM4_BAND_LABELS = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8'];
 
 const MATRIX_G4 = [
   [-0.873112331303128, 0.805269469275936, -0.14141487926448, 0.0341236934045446, 0.290053924131123, 0.681542877395036, 0.237949611300369, -0.0216220125618065],

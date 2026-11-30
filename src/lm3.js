@@ -25,7 +25,6 @@ import { LM3_RECON_W, LM3_RECON_GAINS, LM3_LUX_SCALE } from './lm3-recon-data.js
 import { CMF_1931_2DEG } from './cie-data.js';
 
 export const LM3_WAVELENGTHS = [450, 500, 550, 570, 600, 650];
-export const LM3_BAND_LABELS = ['V', 'B', 'G', 'Y', 'O', 'R'];
 
 export const MODE_MONO = 1;
 export const MODE_INCANDESCENT = 2;

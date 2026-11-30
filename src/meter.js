@@ -6,7 +6,7 @@
 //   await meter.connect();      // must be called from a user gesture
 //   meter.startPolling(500);
 //
-// Events: 'status' {state, message}, 'reading' (processed measurement),
+// Events: 'status' {state, message, ui?}, 'reading' (processed measurement),
 // 'log' {ts, level, message}, 'disconnected'.
 
 import { NUS_SERVICE, NUS_TX, NUS_RX, OPCODE, buildCommand, encapsulate, MessageAssembler, opcodeOf, parseMeasurement, parseCalibration } from './protocol.js';
@@ -126,10 +126,14 @@ export async function advertisingState(device, ms = 6000, log = () => {}) {
   }
 }
 
+function meterError(key, values, detail) {
+  return Object.assign(new Error(detail), { ui: { key, values } });
+}
+
 function withTimeout(promise, ms, what) {
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms / 1000}s`)), ms);
+    timer = setTimeout(() => reject(meterError('{action} timed out after {seconds}s', { action: { key: what }, seconds: ms / 1000 }, `${what} timed out after ${ms / 1000}s`)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
@@ -215,9 +219,9 @@ export class OppleMeter extends EventTarget {
     if (this.verbose) this.log(message, 'debug');
   }
 
-  status(state, message) {
+  status(state, message, ui) {
     this.log(`${state}: ${message}`);
-    this.emit('status', { state, message });
+    this.emit('status', { state, message, ...(ui && { ui }) });
   }
 
   /** Prompt for a meter and open the session. Must run inside a user gesture. */
@@ -248,7 +252,7 @@ export class OppleMeter extends EventTarget {
 
   async openSession() {
     const name = this.device.name || 'Light Master';
-    this.status('connecting', `Connecting to ${name}`);
+    this.status('connecting', `Connecting to ${name}`, { key: 'Connecting to {name}', values: { name } });
     try {
       this.server = await withTimeout(this.device.gatt.connect(), CONNECT_TIMEOUT_MS, 'GATT connect');
     } catch (err) {
@@ -299,7 +303,8 @@ export class OppleMeter extends EventTarget {
       this.log(`calibration length did not match the ${first.model} payload - adjusted to ${need} factors`, 'warn');
     }
     this.consecutiveTimeouts = 0;
-    this.status('connected', `${this.modelName()} connected`);
+    const modelName = this.modelName();
+    this.status('connected', `${modelName} connected`, { key: '{name} connected', values: { name: modelName } });
     this.emit('reading', processMeasurement(first, this.calibration));
   }
 
@@ -333,7 +338,7 @@ export class OppleMeter extends EventTarget {
   async measureRaw(timeout = COMMAND_TIMEOUT_MS) {
     const msg = await this.command(OPCODE.REQ_MEAS, OPCODE.RES_MEAS, timeout);
     const meas = parseMeasurement(msg);
-    if (!meas) throw new Error(`Unparseable measurement (${msg.length} bytes)`);
+    if (!meas) throw meterError('Unparseable measurement ({bytes} bytes)', { bytes: msg.length }, `Unparseable measurement (${msg.length} bytes)`);
     return meas;
   }
 
@@ -384,7 +389,7 @@ export class OppleMeter extends EventTarget {
         // mixing pages from two sampling rates makes a waveform that analyses
         // as convincing broadband flicker.
         this.flickerDrainUntil = Date.now() + 500;
-        reject(new Error(`Flicker capture timed out (${pages}/4 chunks arrived)`));
+        reject(meterError('Flicker capture timed out ({pages}/4 chunks arrived)', { pages }, `Flicker capture timed out (${pages}/4 chunks arrived)`));
       }, timeout);
       this.flicker = { assembler: new FlickerAssembler(this.model || 'lm4'), period, resolve, reject, timer };
       this.writeFrames(frames).catch((err) => {
@@ -542,7 +547,7 @@ export class OppleMeter extends EventTarget {
             this.recycleLink();
             return;
           }
-          this.status('warning', err.message);
+          this.status('warning', err.message, err.ui);
         } finally {
           this.inFlight = false;
         }
@@ -625,7 +630,7 @@ export class OppleMeter extends EventTarget {
     this.reconnecting = true;
     try {
       for (let attempt = 1; attempt <= RECONNECT_ATTEMPTS && !this.manualDisconnect; attempt++) {
-        this.status('reconnecting', `Link lost - reconnecting (${attempt}/${RECONNECT_ATTEMPTS})`);
+        this.status('reconnecting', `Link lost - reconnecting (${attempt}/${RECONNECT_ATTEMPTS})`, { key: 'Link lost - reconnecting ({attempt}/{total})', values: { attempt, total: RECONNECT_ATTEMPTS } });
         try {
           await new Promise((r) => setTimeout(r, 800 * attempt));
           if (this.manualDisconnect) break;

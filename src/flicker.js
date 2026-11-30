@@ -552,7 +552,7 @@ export const RISK_LABEL = { 'no-risk': 'NOEL', 'low-risk': 'Low risk', 'high-ris
  *
  * @param result - an analyseFlicker() result, or null/undefined for an empty chart
  */
-export function riskChartSvg(result) {
+export function riskChartSvg(result, t = (text) => text) {
   const x0 = 46;
   const x1 = 456;
   const y0 = 14;
@@ -610,14 +610,14 @@ export function riskChartSvg(result) {
     const hi = X(plotHz + res / 2);
     marker = `<line x1="${lo.toFixed(1)}" x2="${hi.toFixed(1)}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#292524" stroke-width="1.2"/>
       <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${unsure ? 'none' : '#e86b3a'}" stroke="#292524" stroke-width="1.4"${unsure ? ' stroke-dasharray="2 2"' : ''}/>
-      <text x="${(px > x1 - 128 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 128 ? 'end' : 'start'}" font-size="14" font-weight="600" fill="currentColor">${unsure ? 'not assessed' : 'this light'}</text>`;
+      <text x="${(px > x1 - 128 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 128 ? 'end' : 'start'}" font-size="14" font-weight="600" fill="currentColor">${t(unsure ? 'not assessed' : 'this light')}</text>`;
   }
 
   return `${zones}${xAxis}${yAxis}
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
     ${marker}
-    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">Flicker frequency (Hz)</text>
-    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">Modulation (%)</text>
+    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">${t('Flicker frequency (Hz)')}</text>
+    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">${t('Modulation (%)')}</text>
     `;
 }
 

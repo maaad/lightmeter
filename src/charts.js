@@ -48,7 +48,7 @@ export function waveformDisplay(f, referenceLux) {
   };
 }
 
-export function waveformSvg(wave) {
+export function waveformSvg(wave, t = (text) => text) {
   const { samples, stepMs, endMs, ceiling, estimated } = wave;
   const x = (ms) => 65 + 410 * ms / endMs;
   const y = (value) => 128 - 100 * value / ceiling;
@@ -61,8 +61,8 @@ export function waveformSvg(wave) {
     return `<path d="M65 ${y(value)}H475" stroke="#ddd"/><text x="58" y="${y(value) + 4}" text-anchor="end">${+value.toPrecision(4)}</text>`;
   }).join('');
   return `<g font-size="15" fill="currentColor">${xTicks}${yTicks}
-    <text x="65" y="18">${estimated ? 'Illuminance (estimated lx)' : 'Sensor counts'}</text>
-    <text x="270" y="165" text-anchor="middle">Time (ms)</text></g>
+    <text x="65" y="18">${t(estimated ? 'Illuminance (estimated lx)' : 'Sensor counts')}</text>
+    <text x="270" y="165" text-anchor="middle">${t('Time (ms)')}</text></g>
     <polyline points="${samples.map((value, i) => `${x(i * stepMs).toFixed(2)},${y(value).toFixed(2)}`).join(' ')}"
       fill="none" stroke="#225eb0" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
 }
