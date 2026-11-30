@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { OppleMeter } from '../src/meter.js';
+import { FLICKER_PERIODS } from '../src/flicker.js';
 import { installFakeBluetooth } from './fake-bluetooth.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -89,4 +90,19 @@ test('flicker keeps an in-flight photometry poll from scheduling a new poll mid-
     flickerDone.resolve();
     meter.server.connected = false;
   }
+});
+
+test('flicker results retain attempted passes when the follow-up fails', async () => {
+  const { broad, fine } = FLICKER_PERIODS;
+  const meter = new OppleMeter();
+  const first = { period: broad, detected: true, frequency: 0, modulationDepth: 8.42, flickerIndex: 0.0151 };
+  meter.requestFlicker = async (period) => {
+    if (period === broad) return first;
+    throw new Error('test timeout');
+  };
+
+  const result = await meter.measureFlicker();
+  assert.equal(result.period, broad);
+  assert.deepEqual(result.attemptedPeriods, [broad, fine]);
+  assert.deepEqual(result.passes, { [broad]: first });
 });

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createLanguage, METRIC_HELP, readingCount, uiText } from '../src/i18n.js';
-import { flickerSummary, photometrySummary } from '../src/app.js';
+import { flickerPassSummary, flickerSummary, photometrySummary } from '../src/app.js';
+import { FLICKER_PERIODS } from '../src/flicker.js';
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -81,4 +82,13 @@ test('the flicker summary distinguishes unavailable ratings from detection and a
   assert.match(describe({ ...measured, lowSignal: true }), /мало для надёжного замера/);
   assert.match(describe(measured), /укладывается в предел низкого риска/);
   assert.match(describe({ ...measured, risk: 'high-risk' }), /превышает предел низкого риска/);
+});
+
+test('the pass summary identifies the displayed result and reports an unfinished pass', () => {
+  const { broad, fine } = FLICKER_PERIODS;
+  const ru = uiText.bind(null, 'ru');
+  const result = { attemptedPeriods: [broad, fine], period: broad, passes: { [broad]: {} } };
+  assert.equal(flickerPassSummary(result, ru), 'Проходы замера: короткий (результат на экране) · длинный (150 мс) (не завершился)');
+  const complete = { ...result, period: fine, passes: { ...result.passes, [fine]: {} } };
+  assert.equal(flickerPassSummary(complete, ru), 'Проходы замера: короткий · длинный (150 мс) (результат на экране)');
 });

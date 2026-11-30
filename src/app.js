@@ -6,7 +6,7 @@
 
 import { OppleMeter, bluetoothSupport, processMeasurement, releasePermittedDevices, advertisingState, meterKey, sanitiseLuxFactor, LUX_FACTOR_MIN, LUX_FACTOR_MAX } from './meter.js';
 import { wavelengthToCss } from './colour.js';
-import { RISK_LABEL, FLICKER_KIND_LABEL, riskChartSvg } from './flicker.js';
+import { RISK_LABEL, FLICKER_KIND_LABEL, FLICKER_PERIODS, riskChartSvg } from './flicker.js';
 import { bindMetricHelp } from './help.js';
 import { createLanguage, METRIC_HELP, readingCount, uiText } from './i18n.js';
 import { CIE_CHART, cieMarker, waveformDisplay, waveformSvg } from './charts.js';
@@ -120,6 +120,22 @@ export function flickerSummary(f, t, fmt) {
     unknown: 'This reading does not have an IEEE rating.',
   };
   return t(ratings[f.risk] ?? ratings.unknown);
+}
+
+export function flickerPassSummary(f, t) {
+  if (!f.attemptedPeriods?.length) return '';
+  const names = {
+    [FLICKER_PERIODS.broad]: 'Short',
+    [FLICKER_PERIODS.fine]: 'Long (150 ms)',
+    [FLICKER_PERIODS.fast]: 'High-speed',
+  };
+  const passes = f.attemptedPeriods.map((period) => {
+    const pass = t(names[period]);
+    if (!f.passes[period]) return t('{pass} (did not finish)', { pass });
+    if (f.attemptedPeriods.length > 1 && period === f.period) return t('{pass} (result shown)', { pass });
+    return pass;
+  });
+  return t('Measurement passes: {passes}', { passes: passes.join(' · ') });
 }
 
 // ---------------------------------------------------------------------------
@@ -252,6 +268,7 @@ function template() {
       <div><dt>IEEE 1789-2015 ${helpMark("zone")}</dt><dd data-el="flicker-zone">–</dd></div>
     </dl>
     <p class="slm__summary slm__summary--flicker" data-el="flicker-note"></p>
+    <p class="slm__pass-summary" data-el="flicker-passes" hidden></p>
     <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 500 172" role="img" ${msgAttr("aria-label", "Flicker waveform")}></svg>
     <dl class="slm__metrics slm__wave-stats" ${msgAttr("aria-label", "Estimated illuminance statistics")}>
       <div><dt>${msg("Minimum")} <small>${msg("lx")}</small> ${helpMark("min")}</dt><dd data-el="wave-min">–</dd></div>
@@ -276,6 +293,10 @@ function template() {
       <span>${msg("Label")}</span>
       <input type="text" data-el="label" ${msgAttr("placeholder", "e.g. desk lamp at 3000 K")} maxlength="80" autocomplete="off">
     </label>
+    <label class="slm__field slm__field--grow">
+      <span>${msg("Conditions (optional)")}</span>
+      <input type="text" data-el="conditions" ${msgAttr("placeholder", "e.g. on the desk, 50 cm, 30% brightness")} maxlength="160" autocomplete="off">
+    </label>
     <button class="slm__btn slm__btn--primary" type="submit" data-el="capture" data-msg="Log reading" disabled>Log reading</button>
     <button class="slm__btn slm__btn--ghost" type="submit" data-el="capture-flicker" data-msg="Log with flicker" disabled>Log with flicker</button>
     <span class="slm__hint" data-el="capture-hint"></span>
@@ -288,6 +309,14 @@ function template() {
         <button class="slm__btn slm__btn--ghost slm__btn--sm" type="button" data-el="clear">${msg("Clear")}</button>
       </span>
     </div>
+    <p class="slm__compare-hint" data-el="compare-hint" hidden>${msg("Select two readings to compare them.")}</p>
+    <section class="slm__comparison" aria-labelledby="compare-heading" data-el="comparison" hidden>
+      <h3 id="compare-heading">${msg("Compare readings")}</h3>
+      <table class="slm__compare-table">
+        <thead><tr><th scope="col">${msg("Metric")}</th><th scope="col" data-el="compare-first"></th><th scope="col" data-el="compare-second"></th><th scope="col">${msg("Second − first")}</th></tr></thead>
+        <tbody data-el="compare-rows"></tbody>
+      </table>
+    </section>
     <div class="slm__table-wrap">
       <table class="slm__table">
         <thead><tr><th>${msg("Label")}</th><th>CCT</th><th>${msg("Lux")}</th><th>Duv</th><th>${msg("Tint")}</th><th>Ra</th><th>R9</th><th>EML</th><th>${msg("Flicker")}</th><th>x, y</th><th>${msg("Time")}</th><th></th></tr></thead>
@@ -407,6 +436,7 @@ export function mount(root) {
     operation: null,
     latestLux: null,
     readings: store.get(STORAGE.log, []),
+    comparedReadings: new Set(),
     luxcal: store.get(STORAGE.luxcal, {}),
     meterKey: null,
     diag: [],
@@ -891,6 +921,9 @@ export function mount(root) {
     els['flicker-risk'].textContent = t(f.saturated ? 'Too much light' : f.detected ? RISK_LABEL[f.risk] : FLICKER_KIND_LABEL.none);
     els['flicker-risk'].hidden = false;
     els['flicker-note'].textContent = flickerSummary(f, t, fmt);
+    const passes = flickerPassSummary(f, t);
+    els['flicker-passes'].textContent = passes;
+    els['flicker-passes'].hidden = !passes;
     const wave = waveformDisplay(f, f.lux);
     els['flicker-wave'].innerHTML = waveformSvg(wave, t);
     for (const key of ['min', 'max', 'mean']) els[`wave-${key}`].textContent = fmt.lux(wave.stats?.[key]);
@@ -904,6 +937,7 @@ export function mount(root) {
     const button = withFlicker ? els['capture-flicker'] : els.capture;
     void runMeasurement(button, async (operation) => {
       const label = els.label.value.trim() || t('Reading {number}', { number: state.readings.length + 1 });
+      const conditions = els.conditions.value.trim();
       setProgress(operation, 'Averaging… {done}/{total}', { done: 0, total: CAPTURE_SAMPLES });
       const r = await captureAverage();
       assertMeasurementLink(operation);
@@ -913,6 +947,7 @@ export function mount(root) {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         ts: r.ts,
         label,
+        conditions,
         model: r.model,
         cct: r.cct,
         lux: r.lux,
@@ -941,19 +976,25 @@ export function mount(root) {
       store.set(STORAGE.log, state.readings);
       renderReadings();
       els.label.value = '';
+      els.conditions.value = '';
       toast(message('Logged {cct} K · {lux} lux', (format) => ({ cct: format.int(r.cct), lux: format.lux(r.lux) })));
     });
   });
 
   els.clear.addEventListener('click', () => {
     state.readings = [];
+    state.comparedReadings.clear();
     store.set(STORAGE.log, state.readings);
     renderReadings();
   });
 
   els.export.addEventListener('click', () => {
-    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor', 'u', 'v', 'flicker_time'];
-    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor', 'u', 'v', 'flicker_time', 'conditions'];
+    const q = (value) => {
+      const s = String(value);
+      const prefix = /^[\t\r\n]|^\s*[=+@-]/.test(s) ? "'" : '';
+      return `"${prefix}${s.replace(/"/g, '""')}"`;
+    };
     const lines = [cols.join(',')];
     for (const c of state.readings) {
       lines.push(
@@ -981,6 +1022,7 @@ export function mount(root) {
           Number.isFinite(c.u) ? c.u.toFixed(4) : '',
           Number.isFinite(c.v) ? c.v.toFixed(4) : '',
           Number.isFinite(c.flicker?.ts) ? new Date(c.flicker.ts).toISOString() : '',
+          c.conditions ? q(c.conditions) : '',
         ].join(','),
       );
     }
@@ -1008,6 +1050,53 @@ export function mount(root) {
     return `${depth}% @ ${frequency}`;
   }
 
+  function renderComparison() {
+    const selected = state.comparedReadings;
+    const [first, second] = [...selected].map((id) => state.readings.find((reading) => reading.id === id));
+    els['compare-hint'].hidden = state.readings.length < 2 || Boolean(second);
+    els.comparison.hidden = !first || !second;
+    for (const box of els.rows.querySelectorAll('[data-compare]')) {
+      box.disabled = selected.size === 2 && !box.checked;
+    }
+    if (els.comparison.hidden) return;
+
+    els['compare-first'].textContent = first.label;
+    els['compare-second'].textContent = second.label;
+    const flickerValue = (r, key) => {
+      const f = r.flicker;
+      if (!f || f.unusable || f.detected === false) return null;
+      if (key === 'frequency' && !(f.frequency > 0)) return null;
+      return f[key];
+    };
+    const metrics = [
+      ['Colour temperature', (r) => r.cct, 0, 'K'],
+      ['Illuminance', (r) => r.lux, 1, 'lx'],
+      ['Duv', (r) => r.duv, 4],
+      ['CRI Ra', (r) => r.Ra, 1],
+      ['R9', (r) => r.R?.[8], 1],
+      ['Modulation', (r) => flickerValue(r, 'modulationDepth'), 2, '%', 'pp'],
+      ['Flicker index', (r) => flickerValue(r, 'flickerIndex'), 4],
+      ['Frequency', (r) => flickerValue(r, 'frequency'), 0, 'Hz'],
+    ];
+    const withUnit = (value, unit) => unit ? `${value}${unit === '%' ? '' : ' '}${t(unit)}` : value;
+    const row = (label, a, b, delta) => `<tr><th scope="row">${esc(label)}</th><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(delta)}</td></tr>`;
+    const rating = (f) => {
+      if (!f) return t('Flicker not measured');
+      if (f.unusable) return t(RISK_LABEL.unknown);
+      if (f.detected === false) return t('No flicker detected');
+      return t(RISK_LABEL[f.risk] ?? RISK_LABEL.unknown);
+    };
+    const rows = metrics.map(([label, read, digits, unit, deltaUnit = unit]) => {
+      const a = read(first);
+      const b = read(second);
+      const display = (value) => Number.isFinite(value) ? withUnit(fmt.fixed(value, digits), unit) : '–';
+      const delta = Number.isFinite(a) && Number.isFinite(b) ? withUnit(fmt.signed(b - a, digits), deltaUnit) : '–';
+      return row(t(label), display(a), display(b), delta);
+    });
+    rows.push(row('IEEE 1789-2015', rating(first.flicker), rating(second.flicker), '–'));
+    els['compare-rows'].innerHTML = rows.join('');
+  }
+
   function renderReadings() {
     const rows = state.readings;
     els.results.hidden = rows.length === 0;
@@ -1018,7 +1107,12 @@ export function mount(root) {
         // data-th carries the column name so the narrow-screen card layout can
         // print it with ::before once the header row is hidden.
         (c) => `<tr>
-          <td class="slm__label" data-th="${t('Label')}">${esc(c.label)}</td>
+          <td class="slm__label" data-th="${t('Label')}">
+            <div class="slm__reading-label">
+              <input type="checkbox" data-compare="${esc(c.id)}" aria-label="${esc(t('Compare {label}', { label: c.label }))}"${state.comparedReadings.has(c.id) ? ' checked' : ''}${rows.length < 2 ? ' hidden' : ''}>
+              <div><b>${esc(c.label)}</b>${c.conditions ? `<small class="slm__reading-conditions">${esc(c.conditions)}</small>` : ''}</div>
+            </div>
+          </td>
           <td class="slm__cell--key" data-th="CCT"><b>${fmt.int(c.cct)} ${t('K')}</b></td>
           <td class="slm__cell--key" data-th="${t('Lux')}">${fmt.lux(c.lux)}</td>
           <td data-th="Duv">${fmt.signed(c.duv, 4)}</td>
@@ -1036,12 +1130,24 @@ export function mount(root) {
     els.rows.querySelectorAll('[data-remove]').forEach((b) => {
       b.addEventListener('click', () => {
         state.readings = state.readings.filter((c) => c.id !== b.dataset.remove);
+        state.comparedReadings.delete(b.dataset.remove);
         store.set(STORAGE.log, state.readings);
         renderReadings();
       });
     });
     els.summary.textContent = readingCount(currentLanguage, rows.length);
+    renderComparison();
   }
+
+  els.rows.addEventListener('change', (event) => {
+    const box = event.target;
+    if (!box.matches('[data-compare]')) return;
+    const selected = state.comparedReadings;
+    if (!box.checked) selected.delete(box.dataset.compare);
+    else if (selected.size < 2) selected.add(box.dataset.compare);
+    else box.checked = false;
+    renderComparison();
+  });
 
   setStatus('disconnected', 'Not connected');
   renderLanguage();

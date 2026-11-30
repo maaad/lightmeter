@@ -437,7 +437,7 @@ export class OppleMeter extends EventTarget {
       }
       const best = bestResult(results);
       if (!best) throw new Error('No flicker data returned');
-      return { ...best, passes: results };
+      return { ...best, passes: results, attemptedPeriods: done };
     } finally {
       if (wasPolling && this.connected && !this.pollTimer) this.startPolling(this.pollInterval);
     }
