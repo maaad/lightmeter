@@ -3,43 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opple Light Master 3 &amp; 4 web app - browser light meter for lux, CCT, Duv and CRI | Sunday Light</title>
-  <meta name="description" content="Free web app for the Opple Light Master 3 and Light Master 4. Connect over Web Bluetooth in Chrome and read lux, colour temperature (CCT), Duv, tint, CRI Ra and R1-R14, melanopic lux and circadian stimulus live, with a reading log and CSV export.">
-  <link rel="canonical" href="https://sundaylight.cc/pages/light-meter">
-  <meta property="og:title" content="Opple Light Master 3 & 4 web app - browser light meter">
-  <meta property="og:description" content="Read lux, CCT, Duv and CRI from an Opple Light Master in your browser over Web Bluetooth. Free, open source, from Sunday Light.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://sundaylight.cc/pages/light-meter">
-  <meta name="theme-color" content="#fffbf5">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='40%25' cy='38%25' r='60%25'%3E%3Cstop offset='0' stop-color='%23fff3b0'/%3E%3Cstop offset='.55' stop-color='%23f7d94c'/%3E%3Cstop offset='1' stop-color='%23e86b3a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3C/svg%3E">
+  <title>Light Meter</title>
+  <meta name="description" content="Measure illuminance, colour and flicker with an Opple Light Master III or IV over Bluetooth. Save readings and export CSV.">
+  <meta name="theme-color" content="#f5f5f5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Condensed&amp;display=swap" rel="stylesheet">
   <style>
-/* Light Meter - scoped under .slm so it can sit inside the Sunday Shopify theme. */
+:root {
+  color-scheme: light;
+  accent-color: #171717;
+  --slm-surface: #fff;
+  --slm-line: #d4d4d4;
+  --slm-border: #b8b8b8;
+  --slm-subtle: #f0f0f0;
+  --slm-ink: #171717;
+  --slm-text: #292929;
+  --slm-gray: #525252;
+  --slm-radius: 6px;
+  --slm-font: 'Ubuntu Condensed', system-ui, sans-serif;
+}
+
+body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); background: #f5f5f5; }
+.page-head { max-width: 1080px; margin: 0 auto; padding: 30px 20px 22px; box-sizing: border-box; }
+.page-head h1 { margin: 0; font-size: clamp(38px, 6vw, 60px); font-weight: 400; line-height: 1; }
+.page-head p { margin: 8px 0 0; color: var(--slm-gray); font-size: 16px; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 .slm {
-  --slm-cream: #fffbf5;
-  --slm-cream-dark: #f5ebe0;
-  --slm-cream-deep: #efe2d3;
-  --slm-yellow: #f7d94c;
-  --slm-orange: #e86b3a;
-  --slm-orange-dark: #c2582d;
-  --slm-magenta: #c43d6e;
-  --slm-charcoal: #292524;
-  --slm-dark: #44403c;
-  --slm-gray: #78716c;
-  --slm-muted: #a8a29e;
-  --slm-white: #ffffff;
-  --slm-ok: #5a9e6f;
-  --slm-heading: var(--sunday-heading, 'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif);
-  --slm-body: var(--sunday-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif);
-  --slm-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --slm-radius: 20px;
-  --slm-shadow: 0 10px 40px rgba(232, 107, 58, 0.08), 0 1px 2px rgba(41, 37, 36, 0.06);
-
-  font-family: var(--slm-body);
-  color: var(--slm-dark);
+  font-family: var(--slm-font);
+  color: var(--slm-text);
   line-height: 1.6;
   max-width: 1080px;
   margin: 0 auto;
@@ -48,41 +41,35 @@
   font-variant-numeric: tabular-nums;
 }
 .slm *, .slm *::before, .slm *::after { box-sizing: border-box; }
-.slm h2, .slm h3 { font-family: var(--slm-heading); color: var(--slm-charcoal); letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+.slm h2, .slm h3 { font-family: var(--slm-font); color: var(--slm-ink); letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
 .slm p { margin: 0; }
-.slm a { color: var(--slm-orange-dark); }
+.slm a { color: var(--slm-ink); }
 .slm small { color: var(--slm-gray); font-weight: 400; }
 .slm [hidden] { display: none !important; }
 
 /* buttons */
 .slm__btn {
-  font-family: var(--slm-body); font-size: 15px; font-weight: 500; line-height: 1;
-  border-radius: 9999px; padding: 14px 26px; cursor: pointer; border: 1.5px solid transparent;
+  font-family: var(--slm-font); font-size: 15px; font-weight: 500; line-height: 1;
+  border-radius: var(--slm-radius); padding: 14px 26px; cursor: pointer; border: 1.5px solid transparent;
   transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.2s ease, border-color 0.2s ease;
-  color: var(--slm-charcoal); background: transparent;
+  color: var(--slm-ink); background: transparent;
 }
 .slm__btn:disabled { opacity: 0.45; cursor: default; }
-.slm__btn--primary {
-  background: linear-gradient(135deg, var(--slm-yellow) 0%, var(--slm-orange) 100%);
-  /* Paint the gradient from the outer edge. With the default padding-box origin it
-     tiles into the transparent border, leaving a wrapped-colour fringe round the pill.
-     Must follow the background shorthand, which resets the origin. */
-  background-origin: border-box; background-clip: border-box;
-  color: var(--slm-white); box-shadow: 0 8px 28px rgba(232, 107, 58, 0.28);
-}
-.slm__btn--primary:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(232, 107, 58, 0.38); }
-.slm__btn--ghost { border-color: var(--slm-charcoal); }
-.slm__btn--ghost:not(:disabled):hover { background: var(--slm-charcoal); color: var(--slm-cream); }
-.slm__btn--link { padding: 0 2px; color: var(--slm-orange-dark); text-decoration: underline; text-underline-offset: 3px; font-weight: 400; font-size: inherit; }
+.slm__btn--primary { background: var(--slm-ink); color: var(--slm-surface); }
+.slm__btn--primary:not(:disabled):hover { background: #383838; }
+.slm__btn--primary:focus-visible { outline-color: var(--slm-ink); }
+.slm__btn--ghost { border-color: var(--slm-ink); }
+.slm__btn--ghost:not(:disabled):hover { background: var(--slm-ink); color: var(--slm-surface); }
+.slm__btn--link { padding: 0 2px; color: var(--slm-ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 400; font-size: inherit; }
 .slm__btn--sm { padding: 9px 16px; font-size: 13px; }
 
 /* notice */
 .slm__notice {
-  background: var(--slm-cream-dark); border-left: 4px solid var(--slm-orange); border-radius: 10px;
-  padding: 14px 18px; margin: 0 0 20px; font-size: 14.5px; color: var(--slm-dark);
+  background: var(--slm-line); border-left: 4px solid var(--slm-ink); border-radius: 10px;
+  padding: 14px 18px; margin: 0 0 20px; font-size: 14.5px; color: var(--slm-text);
 }
 .slm__notice--reset { line-height: 1.55; }
-.slm__notice--reset b { color: var(--slm-charcoal); }
+.slm__notice--reset b { color: var(--slm-ink); }
 
 /* connection row */
 .slm__connect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 22px; }
@@ -96,12 +83,12 @@
   font-size: 13.5px; color: var(--slm-gray); text-decoration: underline; text-underline-offset: 3px; padding: 2px 0;
 }
 .slm__help-toggle::-webkit-details-marker { display: none; }
-.slm__help-toggle:hover { color: var(--slm-orange-dark); }
-.slm__help-toggle:focus-visible { outline: 2px solid var(--slm-orange); outline-offset: 3px; border-radius: 4px; }
+.slm__help-toggle:hover { color: var(--slm-ink); }
+.slm__help-toggle:focus-visible { outline: 2px solid var(--slm-ink); outline-offset: 3px; border-radius: 4px; }
 .slm__help-panel {
   display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
   max-width: 52ch; margin-top: 10px; padding: 14px 18px;
-  background: var(--slm-cream); border: 1px solid var(--slm-cream-dark); border-radius: 12px;
+  background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: 12px;
 }
 .slm .slm__help-note { font-size: 12.5px; line-height: 1.5; color: var(--slm-gray); margin: -6px 0 0; }
 .slm .slm__help-note--first { margin: 0; }
@@ -109,142 +96,133 @@
 .slm .slm__luxcal-row .slm__field input { width: 9.5em; }
 .slm__luxcal-row .slm__btn { margin-bottom: 9px; }
 .slm__status { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--slm-gray); flex-wrap: wrap; }
-.slm__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--slm-muted); flex: none; transition: background 0.3s, box-shadow 0.3s; }
-.slm__dot--connected { background: var(--slm-ok); box-shadow: 0 0 0 4px rgba(90, 158, 111, 0.18); }
-.slm__dot--connecting, .slm__dot--requesting, .slm__dot--calibrating, .slm__dot--reconnecting { background: var(--slm-yellow); animation: slm-pulse 1.1s ease-in-out infinite; }
-.slm__dot--warning { background: var(--slm-orange); }
-.slm__chip { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; padding: 4px 10px; border-radius: 999px; background: var(--slm-cream-dark); color: var(--slm-dark); }
-.slm__chip--warn { background: rgba(196, 61, 110, 0.12); color: var(--slm-magenta); }
+.slm__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--slm-gray); flex: none; transition: background 0.3s, box-shadow 0.3s; }
+.slm__dot--connected { background: var(--slm-ink); box-shadow: 0 0 0 4px #ddd; }
+.slm__dot--connecting, .slm__dot--requesting, .slm__dot--calibrating, .slm__dot--reconnecting { background: #777; animation: slm-pulse 1.1s ease-in-out infinite; }
+.slm__dot--warning { background: var(--slm-ink); }
+.slm__chip { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; padding: 4px 10px; border-radius: 999px; background: var(--slm-line); color: var(--slm-text); }
+.slm__chip--warn { background: #e7e7e7; color: var(--slm-ink); }
 @keyframes slm-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* live panel */
 .slm__live {
-  display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1.05fr); grid-template-areas: 'sun hero metrics' 'spectrum spectrum spectrum';
-  gap: 20px 32px; align-items: center;
-  background: var(--slm-white); border: 1px solid var(--slm-cream-dark); border-radius: var(--slm-radius);
-  box-shadow: var(--slm-shadow); padding: 30px 34px 26px; margin: 0 0 22px; position: relative; overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'heading cie' 'hero cie' 'metrics cie' 'cri cie' 'spectrum spectrum';
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 18px 30px;
+  padding: 24px 26px;
+  margin: 0 0 18px;
+  background: var(--slm-surface);
+  border: 1px solid var(--slm-line);
+  border-radius: var(--slm-radius);
 }
-.slm__live::before {
-  content: ''; position: absolute; inset: -40% -20% auto auto; width: 60%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(247, 217, 76, 0.16), rgba(247, 217, 76, 0));
-}
-.slm__sun-wrap { grid-area: sun; display: flex; align-items: center; justify-content: center; }
-.slm__sun {
-  --sun: #f3e5cf; --glow: 0;
-  width: 168px; height: 168px; border-radius: 50%; position: relative;
-  background: radial-gradient(circle at 42% 38%, #fff 0%, var(--sun) 55%, color-mix(in srgb, var(--sun) 80%, #c2582d) 100%);
-  box-shadow: 0 0 0 1px rgba(41, 37, 36, 0.05), 0 0 calc(30px + 70px * var(--glow)) calc(6px + 22px * var(--glow)) color-mix(in srgb, var(--sun) calc(60% * var(--glow)), transparent);
-  transition: background 0.6s ease, box-shadow 0.6s ease;
-}
-.slm__sun:not(.slm__sun--lit) { background: radial-gradient(circle at 42% 38%, #fff, var(--slm-cream-dark)); }
-.slm__sun:not(.slm__sun--lit)::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 1.5px dashed var(--slm-cream-deep); }
-.slm__sun--lit { animation: slm-breathe 6s ease-in-out infinite; }
-.slm__sun-core { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35), transparent 60%); }
-@keyframes slm-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.slm__live > h2 { grid-area: heading; }
+.slm__flicker > h2, .slm__log > h2 { margin-bottom: 14px; }
+.slm__cie { grid-area: cie; margin: 0; min-width: 0; align-self: center; }
+.slm__cie svg { display: block; width: 100%; max-width: 430px; margin: 0 auto; }
+.slm__cie figcaption { font-size: 14px; text-align: center; color: var(--slm-gray); }
+.slm__cri { grid-area: cri; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; align-self: start; }
+.slm__cri > div { text-align: center; padding: 5px 1px; border: 1px solid var(--slm-line); margin: 0 -1px -1px 0; }
+.slm__cri dt { color: var(--slm-gray); font-size: 13px; }
+.slm__cri dd { margin: 0; font-size: 17px; }
 
 .slm__hero { grid-area: hero; min-width: 0; }
-.slm__hero-value { font-family: var(--slm-heading); font-weight: 500; font-size: clamp(56px, 8vw, 84px); letter-spacing: -0.04em; line-height: 1; color: var(--slm-charcoal); display: flex; align-items: baseline; gap: 8px; }
+.slm__hero-value { font-family: var(--slm-font); font-weight: 500; font-size: clamp(56px, 8vw, 84px); letter-spacing: -0.04em; line-height: 1; color: var(--slm-ink); display: flex; align-items: baseline; gap: 8px; }
 .slm__hero-unit { font-size: 0.42em; color: var(--slm-gray); font-weight: 400; letter-spacing: 0; }
 .slm__hero-label { font-size: 13px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slm-gray); margin-top: 8px; }
 .slm__mode { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .slm__hero-sub { margin-top: 14px; font-size: 15px; color: var(--slm-gray); }
-.slm__hero-sub b { color: var(--slm-charcoal); font-weight: 600; }
+.slm__hero-sub b { color: var(--slm-ink); font-weight: 600; }
 
 .slm__metrics { grid-area: metrics; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
-.slm__metrics > div { border-top: 1.5px solid var(--slm-cream-dark); padding-top: 8px; min-width: 0; }
-.slm__metrics dt { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slm__metrics > div { border-top: 1.5px solid var(--slm-line); padding-top: 8px; min-width: 0; }
+.slm__metrics dt { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray); }
 .slm__metrics dt small { text-transform: none; letter-spacing: 0; font-size: 11px; }
-.slm__metrics dd { margin: 2px 0 0; font-family: var(--slm-heading); font-size: 24px; font-weight: 500; color: var(--slm-charcoal); letter-spacing: -0.02em; line-height: 1.2; }
-.slm__metrics dd.slm__small { font-size: 15px; font-family: var(--slm-body); font-weight: 500; }
-.slm__metrics dd.slm__rlist { font-size: 12px; font-family: var(--slm-body); font-weight: 400; color: var(--slm-gray); letter-spacing: 0.02em; word-spacing: 0.15em; line-height: 1.5; }
+.slm__metrics dd { margin: 2px 0 0; font-family: var(--slm-font); font-size: 24px; font-weight: 500; color: var(--slm-ink); letter-spacing: -0.02em; line-height: 1.2; }
+.slm__metrics dd.slm__small { font-size: 15px; font-family: var(--slm-font); font-weight: 500; }
 
-.slm__spectrum { grid-area: spectrum; padding-top: 12px; border-top: 1.5px solid var(--slm-cream-dark); }
+.slm__spectrum { grid-area: spectrum; padding-top: 12px; border-top: 1.5px solid var(--slm-line); }
 .slm__spectrum:empty { display: none; }
-.slm__spectrum-caption { font-size: 11px; line-height: 1.4; letter-spacing: 0.02em; color: var(--slm-muted); text-align: left; margin: 0 0 8px; }
+.slm__spectrum-caption { font-size: 11px; line-height: 1.4; letter-spacing: 0.02em; color: var(--slm-gray); text-align: left; margin: 0 0 8px; }
 .slm__spectrum-bars { display: flex; gap: 8px; align-items: flex-end; height: 56px; }
 .slm__band-bar { flex: 1; min-width: 0; border-radius: 6px 6px 3px 3px; min-height: 2px; transition: height 0.35s ease; opacity: 0.9; }
-/* The host Shopify theme (Dawn) ships a global `div:empty { display: none }`
-   reset. The band bars are empty divs sized by an inline height, so without a
-   more specific rule every bar vanishes on sundaylight.cc and only the
-   wavelength labels are left. Audited the rest of the template: every other
-   div/section/p/dl is either filled before it is shown or has child elements. */
-.slm .slm__band-bar { display: block; }
 .slm__spectrum-labels { display: flex; gap: 8px; margin-top: 4px; }
-.slm__spectrum-labels span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--slm-muted); letter-spacing: 0.04em; }
+.slm__spectrum-labels span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--slm-gray); letter-spacing: 0.04em; }
 
 /* flicker */
-.slm__flicker { background: var(--slm-cream); border: 1px solid var(--slm-cream-dark); border-radius: var(--slm-radius); padding: 22px 26px 24px; margin-bottom: 18px; }
+.slm__flicker { background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: var(--slm-radius); padding: 22px 26px 24px; margin-bottom: 18px; }
 .slm__flicker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.slm__flicker-risk { font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 5px 12px; }
-.slm__flicker-risk--no-risk { background: rgba(90, 158, 111, 0.14); color: var(--slm-ok); }
-.slm__flicker-risk--low-risk { background: rgba(247, 217, 76, 0.24); color: var(--slm-orange-dark); }
-.slm__flicker-risk--high-risk { background: rgba(196, 61, 110, 0.12); color: var(--slm-magenta); }
-.slm__flicker-risk--unknown { background: rgba(41, 37, 36, 0.08); color: var(--slm-gray); }
+.slm__flicker-risk { font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; border-radius: var(--slm-radius); padding: 5px 12px; background: var(--slm-subtle); border: 1px solid var(--slm-line); }
 .slm__flicker-body { margin-top: 20px; }
 .slm__flicker .slm__metrics { grid-area: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.slm__wave-wrap { position: relative; }
-.slm__wave-label { position: absolute; right: 8px; font-size: 10.5px; color: var(--slm-gray); background: rgba(255,255,255,0.75); padding: 0 4px; border-radius: 4px; pointer-events: none; }
-.slm__wave-label--top { top: 22px; }
-.slm__wave-label--bottom { bottom: 4px; }
-.slm__wave { display: block; width: 100%; height: 120px; margin-top: 18px; background: var(--slm-white); border: 1px solid var(--slm-cream-dark); border-radius: 14px; }
-/* Risk chart carries text labels, so unlike the waveform it must keep its aspect
-   ratio - stretching it to a container width would shear the type. */
-.slm__risk-chart { display: block; width: 100%; max-width: 520px; height: auto; margin: 18px auto 0; color: var(--slm-charcoal); background: var(--slm-white); border: 1px solid var(--slm-cream-dark); border-radius: 14px; padding: 6px; box-sizing: border-box; }
+.slm__wave { display: block; width: 100%; max-width: 680px; margin: 18px auto 12px; }
+.slm__flicker .slm__wave-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slm__risk-chart { display: block; width: 100%; max-width: 520px; height: auto; margin: 18px auto 0; color: var(--slm-ink); background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: 14px; padding: 6px; box-sizing: border-box; }
+.slm__risk-chart svg { display: block; width: 100%; }
+.slm__risk-chart figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 13px; padding: 0 6px 8px; }
+.slm__risk-chart figcaption span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #3a9d5d; }
+.slm__risk-chart figcaption span:nth-child(2)::before { background: #e8a33a; }
+.slm__risk-chart figcaption span:nth-child(3)::before { background: #c0392b; }
 .slm__flicker-note { font-size: 12.5px; color: var(--slm-gray); margin: 10px 0 0; line-height: 1.5; }
 
 /* reading log */
-.slm__log { background: var(--slm-cream); border: 1px solid var(--slm-cream-dark); border-radius: var(--slm-radius); padding: 22px 26px 24px; }
+.slm__log { background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: var(--slm-radius); padding: 22px 26px 24px; }
 .slm__log-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px; }
 .slm__field > span { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray); margin-bottom: 8px; }
 .slm__field--grow { flex: 1 1 260px; }
 .slm__field input[type='text'], .slm__field input[type='number'] {
-  width: 100%; font: inherit; font-size: 15px; color: var(--slm-charcoal); background: var(--slm-white);
-  border: 1.5px solid var(--slm-cream-deep); border-radius: 999px; padding: 12px 18px;
+  width: 100%; font: inherit; font-size: 15px; color: var(--slm-ink); background: var(--slm-surface);
+  border: 1.5px solid var(--slm-border); border-radius: var(--slm-radius); padding: 12px 14px;
 }
-.slm__field input[type='text']:focus, .slm__field input[type='number']:focus { outline: none; border-color: var(--slm-orange); }
+.slm__field input[type='text']:focus, .slm__field input[type='number']:focus { border-color: var(--slm-ink); }
 .slm__hint { font-size: 13px; color: var(--slm-gray); flex-basis: 100%; }
 
 .slm__results { margin-top: 22px; }
 .slm__results-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--slm-gray); margin-bottom: 10px; }
-.slm__results-bar b { color: var(--slm-charcoal); }
+.slm__results-bar b { color: var(--slm-ink); }
 .slm__results-actions { display: flex; gap: 8px; }
-.slm__table-wrap { overflow-x: auto; background: var(--slm-white); border: 1px solid var(--slm-cream-dark); border-radius: 14px; }
+.slm__table-wrap { overflow-x: auto; background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: 14px; }
 .slm__table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 820px; }
-.slm__table th { text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray); padding: 12px 12px 8px; border-bottom: 1.5px solid var(--slm-cream-dark); white-space: nowrap; }
-.slm__table td { padding: 9px 12px; border-bottom: 1px solid var(--slm-cream-dark); white-space: nowrap; color: var(--slm-dark); }
+.slm__table th { text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray); padding: 12px 12px 8px; border-bottom: 1.5px solid var(--slm-line); white-space: nowrap; }
+.slm__table td { padding: 9px 12px; border-bottom: 1px solid var(--slm-line); white-space: nowrap; color: var(--slm-text); }
 .slm__table tr:last-child td { border-bottom: 0; }
-.slm__table td b { color: var(--slm-charcoal); font-weight: 600; }
-.slm__table td.slm__label { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--slm-charcoal); }
-.slm__muted { color: var(--slm-muted); }
-.slm__x { border: 0; background: transparent; color: var(--slm-muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
-.slm__x:hover { color: var(--slm-magenta); background: var(--slm-cream-dark); }
+.slm__table td b { color: var(--slm-ink); font-weight: 600; }
+.slm__table td.slm__label { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--slm-ink); }
+.slm__muted { color: var(--slm-gray); }
+.slm__x { border: 0; background: transparent; color: var(--slm-gray); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.slm__x:hover { color: var(--slm-ink); background: var(--slm-line); }
 
-.slm__foot { margin-top: 22px; font-size: 13px; color: var(--slm-muted); max-width: 82ch; }
+.slm__foot { margin-top: 22px; font-size: 13px; color: var(--slm-gray); max-width: 82ch; }
 .slm__credits { margin-top: 6px; }
 
 /* diagnostics */
-.slm__diag { margin-top: 16px; background: var(--slm-charcoal); color: #e7e0d6; border-radius: 14px; padding: 12px 14px 14px; }
+.slm__diag { margin-top: 16px; background: var(--slm-ink); color: #ededed; border-radius: 14px; padding: 12px 14px 14px; }
 .slm__diag-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
 .slm__diag-actions { display: flex; align-items: center; gap: 10px; }
-.slm__diag .slm__btn--ghost { border-color: #8a8178; color: #e7e0d6; }
-.slm__diag .slm__btn--ghost:hover { background: #e7e0d6; color: var(--slm-charcoal); }
-.slm__check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #cfc6ba; }
-.slm__diag-log { margin: 0; font-family: var(--slm-mono); font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; color: #e7e0d6; }
+.slm__diag .slm__btn--ghost { border-color: #898989; color: #ededed; }
+.slm__diag .slm__btn--ghost:hover { background: #ededed; color: var(--slm-ink); }
+.slm__check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #ccc; }
+.slm__diag-log { margin: 0; font-family: var(--slm-font); font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; color: #ededed; }
 
 /* toast */
 .slm__toast {
   position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 50;
-  background: var(--slm-charcoal); color: var(--slm-cream); font-size: 14px; padding: 12px 20px; border-radius: 999px;
-  box-shadow: 0 12px 40px rgba(41, 37, 36, 0.3); max-width: min(90vw, 520px); text-align: center;
+  background: var(--slm-ink); color: var(--slm-surface); font-size: 14px; padding: 12px 20px; border-radius: 999px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); max-width: min(90vw, 520px); text-align: center;
   animation: slm-rise 0.3s ease;
 }
-.slm__toast--error { background: var(--slm-magenta); color: #fff; }
+.slm__toast--error { border: 2px solid #fff; }
 @keyframes slm-rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* responsive */
-@media (max-width: 900px) {
-  .slm__live { grid-template-columns: 150px minmax(0, 1fr); grid-template-areas: 'sun hero' 'metrics metrics' 'spectrum spectrum'; padding: 24px; gap: 18px 22px; }
-  .slm__sun { width: 128px; height: 128px; }
+@media (max-width: 760px) {
+  .slm__live {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'heading' 'hero' 'metrics' 'cri' 'cie' 'spectrum';
+    grid-template-rows: auto;
+    padding: 20px;
+  }
 }
 /* Reading log as cards: below this width the table is a horizontal scroller that
    shows three of its eleven columns, so each row becomes a card instead and the
@@ -256,23 +234,23 @@
   .slm__table tbody { display: block; }
   .slm__table tr {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; position: relative;
-    background: var(--slm-white); border: 1px solid var(--slm-cream-dark); border-radius: 14px;
+    background: var(--slm-surface); border: 1px solid var(--slm-line); border-radius: 14px;
     padding: 14px 40px 14px 14px; margin-bottom: 10px;
   }
   .slm__table tr:last-child { margin-bottom: 0; }
   .slm__table td { display: block; padding: 0; border-bottom: 0; }
   .slm__table td::before {
-    content: attr(data-th); display: block; font-family: var(--slm-body); font-size: 10.5px; font-weight: 500;
+    content: attr(data-th); display: block; font-family: var(--slm-font); font-size: 10.5px; font-weight: 500;
     letter-spacing: 0.1em; text-transform: uppercase; color: var(--slm-gray);
   }
   .slm__table td.slm__label {
     grid-column: 1 / -1; max-width: none; overflow: visible; white-space: normal; overflow-wrap: anywhere;
-    font-size: 15px; font-weight: 600; color: var(--slm-charcoal); line-height: 1.35;
+    font-size: 15px; font-weight: 600; color: var(--slm-ink); line-height: 1.35;
   }
   .slm__table td.slm__label::before { content: none; }
   .slm__table td.slm__cell--key {
-    font-family: var(--slm-heading); font-size: 20px; font-weight: 500; letter-spacing: -0.02em;
-    line-height: 1.25; color: var(--slm-charcoal);
+    font-family: var(--slm-font); font-size: 20px; font-weight: 500; letter-spacing: -0.02em;
+    line-height: 1.25; color: var(--slm-ink);
   }
   .slm__table td[data-th='CCT'] { grid-column: span 2; }
   .slm__table td.slm__cell--xy { display: none; }
@@ -282,10 +260,12 @@
 }
 @media (max-width: 560px) {
   .slm { padding: 0 14px 40px; }
-  .slm__live { grid-template-columns: 1fr; grid-template-areas: 'sun' 'hero' 'metrics' 'spectrum'; text-align: center; }
-  .slm__hero-value { justify-content: center; }
+  .page-head { padding-inline: 14px; }
+  .slm__live, .slm__flicker, .slm__log { padding: 16px; }
   .slm__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
   .slm__flicker .slm__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slm__flicker .slm__wave-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slm__flicker-body .slm__metrics:not(.slm__wave-stats) > :last-child { grid-column: 1 / -1; }
   .slm__log { padding: 18px 16px 20px; }
   .slm__connect { flex-direction: column; align-items: stretch; }
   .slm__btn--primary { text-align: center; }
@@ -300,41 +280,21 @@
   .slm__status [data-el='status-text'] { flex: 1 1 calc(100% - 17px); }
   .slm__chip { font-size: 11.5px; padding: 3px 9px; }
   .slm__field--grow { flex-basis: 100%; }
-  .slm__log-form .slm__btn--primary { width: 100%; }
+  .slm__log-form .slm__btn { flex: 1 1 130px; }
   .slm__hint { margin-top: -4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slm__sun--lit, .slm__dot--connecting, .slm__dot--requesting, .slm__dot--calibrating, .slm__dot--reconnecting { animation: none; }
+  .slm__dot--connecting, .slm__dot--requesting, .slm__dot--calibrating, .slm__dot--reconnecting { animation: none; }
 }
 
 </style>
-  <style>
-    :root { color-scheme: light; }
-    html { background: #fffbf5; }
-    body { margin: 0; background: #fffbf5; color: #44403c; -webkit-font-smoothing: antialiased; }
-    .page-head { max-width: 1080px; margin: 0 auto; padding: 34px 20px 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-    .brand { font-family: 'DM Sans', -apple-system, sans-serif; font-weight: 500; letter-spacing: -0.02em; font-size: 18px; color: #292524; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
-    .brand i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fff3b0, #f7d94c 55%, #e86b3a); box-shadow: 0 4px 14px rgba(232, 107, 58, 0.35); }
-    .brand span { color: #78716c; font-weight: 400; }
-    .intro { max-width: 1080px; margin: 0 auto; padding: 0 20px 28px; }
-    .intro h1 { font-family: 'DM Sans', -apple-system, sans-serif; font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; font-size: clamp(36px, 5.6vw, 56px); color: #292524; margin: 0; max-width: 18ch; }
-    .intro h1 em { font-style: normal; background: linear-gradient(90deg, #f7d94c, #e86b3a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .intro p { font-family: 'Inter', -apple-system, sans-serif; font-size: 17px; line-height: 1.6; color: #78716c; max-width: 62ch; margin: 16px 0 0; }
-    .intro p a { color: #c2582d; }
-  </style>
 </head>
 <body>
   <header class="page-head">
-    <a class="brand" href="https://sundaylight.cc"><i></i>Sunday <span>Light Meter</span></a>
+    <h1>Light Meter</h1>
+    <p>For OPPLE Light Master III and IV</p>
   </header>
-  <section class="intro">
-    <h1>A light meter for your <em>Opple Light Master</em>, in the browser.</h1>
-    <p>Connect a Light Master 3 or 4 over Bluetooth for live lux, colour temperature, Duv, tint and CRI. Log readings, export CSV. Free and open source, by <a href="https://sundaylight.cc">Sunday</a>.</p>
-  </section>
-
-  <div id="sunday-light-meter"></div>
-
-
+  <main id="light-meter"></main>
   <script type="module">
 // ---- src/cie-data.js ----
 // CIE reference data, 380-780 nm at 5 nm (81 samples). Generated from the
@@ -1756,7 +1716,7 @@ function lm4Battery(batteryRaw) {
 // The meters can dump a 1024-sample waveform of the light hitting the sensor
 // (opcode REQ_FREQ 0x0A0A -> RES_FREQ 0x0A0B). From it we get percent
 // modulation depth, flicker index, the fundamental flicker frequency, and an
-// IEEE PAR-1789-2015 risk zone.
+// IEEE 1789-2015 risk zone.
 //
 // Two things make this different from a normal measurement:
 //
@@ -2267,38 +2227,28 @@ function classifyFlicker({ detected, frequencyConfident = true, frequency, zeroF
   return 'ripple';
 }
 
-// -- IEEE PAR-1789-2015 -----------------------------------------------------
-// Two straight lines with a floor below 10 Hz:
-//   no risk  : modulation % <= 0.033 * max(10, f)
-//   low risk : modulation % <= 0.080 * max(10, f)
-// Above ~3 kHz the no-risk line exceeds 100%, so any real light is no-risk on
-// frequency alone. That is why "N times under the limit" is a meaningless
-// claim up there and only the measured pair (depth AND frequency) should be
-// quoted.
-
+// IEEE 1789-2015, section 8.1.1, recommended practices 1 and 2.
 function riskLimits(frequencyHz) {
-  const f = Math.max(10, frequencyHz || 0);
-  return { noRisk: 0.033 * f, lowRisk: 0.08 * f };
+  const lowFrequency = frequencyHz < 90;
+  return {
+    noRisk: frequencyHz > 3000 ? Infinity : (lowFrequency ? 0.01 : 0.0333) * frequencyHz,
+    lowRisk: frequencyHz > 1250 ? Infinity : (lowFrequency ? 0.025 : 0.08) * frequencyHz,
+  };
 }
 
 function assessRisk(frequencyHz, modulationPct) {
-  // No frequency, no verdict. Both boundaries are functions of frequency, so a
-  // capture with real depth and no frequency cannot be cleared - and answering
-  // "No risk" there is the worst possible default: it is exactly the reading a
-  // deep, messy, genuinely risky flicker produces. Say we could not assess it.
-  if (!(frequencyHz > 0)) return modulationPct >= DETECT_DEPTH_PCT ? 'unknown' : 'no-risk';
-  if (!(modulationPct > 0)) return 'no-risk';
+  if (!(frequencyHz > 0) || !Number.isFinite(frequencyHz) || !Number.isFinite(modulationPct) || modulationPct < 0) return 'unknown';
   const { noRisk, lowRisk } = riskLimits(frequencyHz);
-  if (modulationPct <= noRisk) return 'no-risk';
-  if (modulationPct <= lowRisk) return 'low-risk';
+  if (modulationPct < noRisk) return 'no-risk';
+  if (modulationPct < lowRisk) return 'low-risk';
   return 'high-risk';
 }
 
-const RISK_LABEL = { 'no-risk': 'No risk', 'low-risk': 'Low risk', 'high-risk': 'High risk', unknown: 'Not assessed' };
+const RISK_LABEL = { 'no-risk': 'NOEL', 'low-risk': 'Low risk', 'high-risk': 'Above recommended limits', unknown: 'Not assessed' };
 
 /**
- * The PAR-1789 recommended-practice figure itself, as SVG markup for a
- * `viewBox="0 0 480 292"`: frequency (log, 1 Hz - 100 kHz) against percent
+ * The IEEE 1789 recommended-practice zones, as SVG markup for a
+ * `viewBox="0 0 480 265"`: frequency (log, 1 Hz - 100 kHz) against percent
  * modulation, split by the two boundary lines, with one capture plotted on it.
  *
  * Worth drawing rather than only printing the "No risk" label, because it shows
@@ -2326,36 +2276,32 @@ function riskChartSvg(result) {
   const X = (hz) => x0 + ((Math.log10(Math.max(F_MIN, Math.min(F_MAX, hz))) - lx0) / lspan) * (x1 - x0);
   const Y = (pct) => y1 - (Math.max(0, Math.min(100, pct)) / 100) * (y1 - y0);
 
-  // Sample each boundary in log space. 10 Hz is included exactly because that
-  // is where the flat floor kinks into the linear part.
-  const freqs = [F_MIN, 10];
+  // Sample both sides of the 90 Hz step and each upper cutoff.
+  const freqs = [F_MIN, 90 - 1e-6, 90, 1250, 1250 + 1e-6, 3000, 3000 + 1e-6, F_MAX];
   for (let i = 0; i <= 120; i++) freqs.push(10 ** (lx0 + (i / 120) * lspan));
-  freqs.push(F_MAX);
   freqs.sort((a, b) => a - b);
-  const line = (slope) => freqs.map((hz) => `${X(hz).toFixed(1)},${Y(slope * Math.max(10, hz)).toFixed(1)}`).join(' ');
-  const band = (slope) => `${X(F_MIN).toFixed(1)},${Y(0).toFixed(1)} ${line(slope)} ${X(F_MAX).toFixed(1)},${Y(0).toFixed(1)}`;
+  const line = (zone) => freqs.map((hz) => `${X(hz).toFixed(1)},${Y(riskLimits(hz)[zone]).toFixed(1)}`).join(' ');
+  const band = (zone) => `${x0},${y1} ${line(zone)} ${x1},${y1}`;
 
-  // Painted back to front: high-risk fills the plot, low-risk covers it up to
-  // the 0.080 line, no-risk up to the 0.033 line.
   const zones = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#c0392b" fill-opacity="0.16"/>
-    <polygon points="${band(0.08)}" fill="#e8a33a" fill-opacity="0.45"/>
-    <polygon points="${band(0.033)}" fill="#3a9d5d" fill-opacity="0.45"/>
-    <polyline points="${line(0.08)}" fill="none" stroke="#b07a1e" stroke-width="1.2"/>
-    <polyline points="${line(0.033)}" fill="none" stroke="#2b7346" stroke-width="1.2"/>`;
+    <polygon points="${band('lowRisk')}" fill="#e8a33a" fill-opacity="0.45"/>
+    <polygon points="${band('noRisk')}" fill="#3a9d5d" fill-opacity="0.45"/>
+    <polyline points="${line('lowRisk')}" fill="none" stroke="#b07a1e" stroke-width="1.2"/>
+    <polyline points="${line('noRisk')}" fill="none" stroke="#2b7346" stroke-width="1.2"/>`;
 
   const hzLabel = (hz) => (hz >= 1000 ? `${hz / 1000}k` : `${hz}`);
   const xAxis = [1, 10, 100, 1000, 10000, 100000]
     .map(
       (hz) =>
         `<line x1="${X(hz).toFixed(1)}" x2="${X(hz).toFixed(1)}" y1="${y0}" y2="${y1}" stroke="currentColor" stroke-opacity="0.18"/>` +
-        `<text x="${X(hz).toFixed(1)}" y="${y1 + 15}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">${hzLabel(hz)}</text>`,
+        `<text x="${X(hz).toFixed(1)}" y="${y1 + 15}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">${hzLabel(hz)}</text>`,
     )
     .join('');
   const yAxis = [0, 25, 50, 75, 100]
     .map(
       (pct) =>
         `<line x1="${x0}" x2="${x1}" y1="${Y(pct).toFixed(1)}" y2="${Y(pct).toFixed(1)}" stroke="currentColor" stroke-opacity="0.18"/>` +
-        `<text x="${x0 - 6}" y="${(Y(pct) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.7">${pct}</text>`,
+        `<text x="${x0 - 6}" y="${(Y(pct) + 3.5).toFixed(1)}" text-anchor="end" font-size="14" fill="currentColor" fill-opacity="0.7">${pct}</text>`,
     )
     .join('');
 
@@ -2366,9 +2312,9 @@ function riskChartSvg(result) {
   // It is drawn hollow at the best-guess frequency to say the
   // height is measured but the horizontal position is not to be trusted.
   let marker = '';
-  const plotHz = result && (result.frequency > 0 ? result.frequency : result.detected ? result.peakFrequency : 0);
+  const plotHz = result && (result.risk !== 'unknown' ? result.frequency : result.detected ? result.frequency || result.peakFrequency : 0);
   if (plotHz > 0) {
-    const unsure = !result.frequency;
+    const unsure = result.risk === 'unknown' || !result.frequency;
     const px = X(plotHz);
     const py = Y(result.modulationDepth);
     const res = result.resolution || 0;
@@ -2376,22 +2322,15 @@ function riskChartSvg(result) {
     const hi = X(plotHz + res / 2);
     marker = `<line x1="${lo.toFixed(1)}" x2="${hi.toFixed(1)}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#292524" stroke-width="1.2"/>
       <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${unsure ? 'none' : '#e86b3a'}" stroke="#292524" stroke-width="1.4"${unsure ? ' stroke-dasharray="2 2"' : ''}/>
-      <text x="${(px > x1 - 90 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 90 ? 'end' : 'start'}" font-size="10" font-weight="600" fill="currentColor">${unsure ? 'this light (frequency uncertain)' : 'this light'}</text>`;
+      <text x="${(px > x1 - 128 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 128 ? 'end' : 'start'}" font-size="14" font-weight="600" fill="currentColor">${unsure ? 'not assessed' : 'this light'}</text>`;
   }
-
-  const legend = `<g font-size="10" fill="currentColor" fill-opacity="0.8">
-    <rect x="${x0}" y="266" width="9" height="9" fill="#3a9d5d" fill-opacity="0.6"/><text x="${x0 + 13}" y="274">No risk</text>
-    <rect x="${x0 + 66}" y="266" width="9" height="9" fill="#e8a33a" fill-opacity="0.6"/><text x="${x0 + 79}" y="274">Low risk</text>
-    <rect x="${x0 + 140}" y="266" width="9" height="9" fill="#c0392b" fill-opacity="0.3"/><text x="${x0 + 153}" y="274">High risk</text>
-    <text x="${x1}" y="274" text-anchor="end" fill-opacity="0.6">IEEE PAR-1789-2015</text>
-  </g>`;
 
   return `${zones}${xAxis}${yAxis}
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
     ${marker}
-    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">Flicker frequency (Hz)</text>
-    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">Modulation (%)</text>
-    ${legend}`;
+    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">Flicker frequency (Hz)</text>
+    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">Modulation (%)</text>
+    `;
 }
 
 /**
@@ -2483,15 +2422,9 @@ function analyseFlicker(capture, period = DEFAULT_PERIOD) {
   // are noise. The off period (zeroFraction) is the PWM evidence there.
   const harmonics = spectralConfident ? harmonicRatio(mag, bin) : 0;
 
-  // Clipping only ever shrinks apparent depth, so a saturated capture may still
-  // convict a lamp - but it must never acquit one. "No risk" off a clipped
-  // trace is the same silent-toward-fine failure the flat waveform already is.
-  // Note there is no `detected` condition here: a FULLY clipped trace is a flat
-  // line, which reads as "no flicker" - the worst version of this failure. A
-  // pinned ADC carries no information about what is happening underneath it, so
-  // "we could not assess this" is the only honest answer either way.
-  const rawRisk = assessRisk(frequency, depth);
-  const risk = saturated && rawRisk === 'no-risk' ? 'unknown' : rawRisk;
+  const risk = saturated || lowSignal || pedestalSuspect || slack || nearNyquist || !frequencyConfident
+    ? 'unknown'
+    : assessRisk(frequency, depth);
 
   // The raw span, before any coupling. This is the diagnostic that separates
   // "the sensor ran out of headroom" from "the meter handed us a flat
@@ -2588,6 +2521,73 @@ function bestResult(results) {
   const witnesses = [broad, fine, fast].filter((r) => r && r.detected);
   if (!witnesses.length) return preferred;
   return witnesses.sort((a, b) => b.modulationDepth - a.modulationDepth)[0];
+}
+
+// ---- src/charts.js ----
+const cieX = (x) => 40 + 320 * x / 0.85;
+const cieY = (y) => 340 - 320 * y / 0.85;
+const ciePoint = ([x, y]) => `${cieX(x).toFixed(2)},${cieY(y).toFixed(2)}`;
+const spectralPoints = [];
+// The rounded CIE table loses the red-tail chromaticity once its values approach zero.
+for (let i = 0; WL_START + i / 3 * WL_STEP <= 700; i += 3) {
+  spectralPoints.push(ciePoint(xyzToXy(...CMF_1931_2DEG.slice(i, i + 3))));
+}
+
+const cieGrid = Array.from({ length: 9 }, (_, i) => {
+  const x = cieX(i / 10);
+  const y = cieY(i / 10);
+  return `<path d="M${x} 20V340 M40 ${y}H360" stroke="#ddd"/>
+    <text x="${x}" y="357" text-anchor="middle">${i / 10}</text>
+    <text x="32" y="${y + 4}" text-anchor="end">${i / 10}</text>`;
+}).join('');
+const planckTemperatures = [1500, 1750, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 5000, 6500, 8000, 10000, 15000, 25000];
+const planckPoints = planckTemperatures.map((kelvin) => ciePoint(xyzToXy(...spdToXyz(spdOfPlanck(kelvin)))));
+const CIE_CHART = `<g font-size="14" fill="currentColor">${cieGrid}
+  <text x="372" y="344">x</text><text x="36" y="14">y</text></g>
+  <polygon points="${spectralPoints.join(' ')}" fill="#fafafa" fill-opacity=".55" stroke="#72396e" stroke-width="2"/>
+  ${spectralPoints.slice(1).map((point, i) => `<polyline points="${spectralPoints[i]} ${point}" fill="none"
+    stroke="${wavelengthToCss(WL_START + (i + 0.5) * WL_STEP)}" stroke-width="2.5"/>`).join('')}
+  <polyline points="${planckPoints.join(' ')}" fill="none" stroke="#222" stroke-width="1.5" stroke-dasharray="4 2"/>`;
+
+function cieMarker(reading) {
+  const { x, y } = reading || {};
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x + y <= 0 || x + y > 1 || x > 0.85 || y > 0.85) return '';
+  return `<circle cx="${cieX(x)}" cy="${cieY(y)}" r="5" fill="#222" stroke="#fff" stroke-width="2"/>`;
+}
+
+function waveformDisplay(f, referenceLux) {
+  const usable = !(f.lowSignal || f.saturated || f.pedestalSuspect || f.slack);
+  const mean = f.coupled.reduce((sum, value) => sum + value, 0) / f.coupled.length;
+  const estimated = usable && Number.isFinite(referenceLux) && referenceLux > 0 && mean > 0;
+  const samples = estimated ? f.coupled.map((value) => value * referenceLux / mean) : f.waveform;
+  const max = Math.max(...samples);
+  return {
+    samples,
+    stepMs: 1000 / f.sampleRate,
+    endMs: (samples.length - 1) * 1000 / f.sampleRate,
+    ceiling: estimated ? max : 4095,
+    estimated,
+    stats: estimated ? { min: Math.min(...samples), max, mean: referenceLux } : null,
+  };
+}
+
+function waveformSvg(wave) {
+  const { samples, stepMs, endMs, ceiling, estimated } = wave;
+  const x = (ms) => 65 + 410 * ms / endMs;
+  const y = (value) => 128 - 100 * value / ceiling;
+  const xTicks = Array.from({ length: 5 }, (_, i) => {
+    const ms = endMs * i / 4;
+    return `<path d="M${x(ms)} 28V128" stroke="#ddd"/><text x="${x(ms)}" y="146" text-anchor="middle">${+ms.toFixed(2)}</text>`;
+  }).join('');
+  const yTicks = Array.from({ length: 5 }, (_, i) => {
+    const value = ceiling * i / 4;
+    return `<path d="M65 ${y(value)}H475" stroke="#ddd"/><text x="58" y="${y(value) + 4}" text-anchor="end">${+value.toPrecision(4)}</text>`;
+  }).join('');
+  return `<g font-size="15" fill="currentColor">${xTicks}${yTicks}
+    <text x="65" y="18">${estimated ? 'Illuminance (estimated lx)' : 'Sensor counts'}</text>
+    <text x="270" y="165" text-anchor="middle">Time (ms)</text></g>
+    <polyline points="${samples.map((value, i) => `${x(i * stepMs).toFixed(2)},${y(value).toFixed(2)}`).join(' ')}"
+      fill="none" stroke="#225eb0" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
 }
 
 // ---- src/meter.js ----
@@ -3028,7 +3028,7 @@ class OppleMeter extends EventTarget {
       if (!best) throw new Error('No flicker data returned');
       return { ...best, passes: results };
     } finally {
-      if (wasPolling) this.startPolling(this.pollInterval);
+      if (wasPolling && this.connected && !this.pollTimer) this.startPolling(this.pollInterval);
     }
   }
 
@@ -3116,6 +3116,7 @@ class OppleMeter extends EventTarget {
     this.pollInterval = intervalMs;
     this.stopPolling();
     const tick = async () => {
+      const timer = this.pollTimer;
       if (!this.connected) return;
       if (!this.inFlight) {
         this.inFlight = true;
@@ -3124,6 +3125,7 @@ class OppleMeter extends EventTarget {
           this.consecutiveTimeouts = 0;
           this.emit('reading', reading);
         } catch (err) {
+          if (this.pollTimer !== timer) return;
           this.consecutiveTimeouts += 1;
           this.log(`poll: ${err.message} (${this.consecutiveTimeouts}/${MAX_CONSECUTIVE_TIMEOUTS})`, 'warn');
           if (this.consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS) {
@@ -3137,7 +3139,7 @@ class OppleMeter extends EventTarget {
           this.inFlight = false;
         }
       }
-      this.pollTimer = setTimeout(tick, this.pollInterval);
+      if (this.pollTimer === timer) this.pollTimer = setTimeout(tick, this.pollInterval);
     };
     this.pollTimer = setTimeout(tick, 0);
   }
@@ -3261,6 +3263,7 @@ class OppleMeter extends EventTarget {
 
 
 
+
 const STORAGE = { log: 'slm.readings.v1', luxcal: 'slm.luxcal.v1' };
 const CAPTURE_SAMPLES = 8;
 const LIVE_SMOOTHING = 3;
@@ -3345,12 +3348,10 @@ function template() {
 
 <div class="slm__notice slm__notice--reset" data-el="reset" hidden></div>
 
-<section class="slm__live" aria-label="Live reading">
-  <div class="slm__sun-wrap">
-    <div class="slm__sun" data-el="sun"><span class="slm__sun-core"></span></div>
-  </div>
+<section class="slm__live" aria-labelledby="photometry-heading">
+  <h2 id="photometry-heading">Photometry</h2>
   <div class="slm__hero">
-    <div class="slm__hero-value"><span data-el="cct">––––</span><span class="slm__hero-unit">K</span></div>
+    <div class="slm__hero-value"><span data-el="cct">–</span><span class="slm__hero-unit">K</span></div>
     <div class="slm__hero-label">Colour temperature <span data-el="mode" class="slm__mode"></span></div>
     <div class="slm__hero-sub"><b data-el="lux">–</b> lux &nbsp;·&nbsp; Duv <b data-el="duv">–</b> &nbsp;·&nbsp; tint <b data-el="tint">–</b></div>
   </div>
@@ -3360,12 +3361,22 @@ function template() {
     <div><dt>Melanopic <small>EML</small></dt><dd data-el="eml">–</dd></div>
     <div><dt>x, y</dt><dd data-el="xy" class="slm__small">–</dd></div>
     <div data-el="cs-wrap"><dt>Circadian <small>CS</small></dt><dd data-el="cs">–</dd></div>
-    <div><dt>R1–R14</dt><dd data-el="rlist" class="slm__rlist">–</dd></div>
+    <div><dt>u, v <small>CIE 1960</small></dt><dd data-el="uv" class="slm__small">–</dd></div>
+  </dl>
+  <figure class="slm__cie">
+    <figcaption>CIE 1931 · dashed line indicates the Planckian locus</figcaption>
+    <svg viewBox="0 0 390 372" role="img" aria-label="CIE 1931 chromaticity diagram">
+      ${CIE_CHART}<g data-el="cie-marker"></g>
+    </svg>
+  </figure>
+  <dl class="slm__cri" aria-label="Individual colour rendering indices">
+    ${Array.from({ length: 14 }, (_, i) => `<div><dt>R${i + 1}</dt><dd data-el="cri-${i}">–</dd></div>`).join('')}
   </dl>
   <div class="slm__spectrum" data-el="spectrum" aria-label="Sensor bands"></div>
 </section>
 
-<section class="slm__flicker" aria-label="Flicker">
+<section class="slm__flicker" aria-labelledby="flicker-heading">
+  <h2 id="flicker-heading">Flicker</h2>
   <div class="slm__flicker-bar">
     <button class="slm__btn slm__btn--primary" type="button" data-el="flicker-go" disabled>Measure flicker</button>
     <span class="slm__flicker-risk" data-el="flicker-risk" hidden></span>
@@ -3377,25 +3388,35 @@ function template() {
       <div><dt>Flicker index</dt><dd data-el="flicker-index">–</dd></div>
       <div><dt>Frequency</dt><dd data-el="flicker-freq">–</dd></div>
       <div><dt>Source <small>what is causing it</small></dt><dd data-el="flicker-kind">–</dd></div>
-      <div><dt>IEEE PAR-1789</dt><dd data-el="flicker-zone">–</dd></div>
+      <div><dt>IEEE 1789-2015</dt><dd data-el="flicker-zone">–</dd></div>
     </dl>
-    <div class="slm__wave-wrap">
-      <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 1024 120" preserveAspectRatio="none" role="img" aria-label="Flicker waveform"></svg>
-      <span class="slm__wave-label slm__wave-label--top" data-el="wave-max"></span>
-      <span class="slm__wave-label slm__wave-label--bottom" data-el="wave-min"></span>
-    </div>
-    <svg class="slm__risk-chart" data-el="flicker-chart" viewBox="0 0 480 292" role="img" aria-label="IEEE PAR-1789 flicker risk chart"></svg>
+    <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 500 172" role="img" aria-label="Flicker waveform"></svg>
+    <dl class="slm__metrics slm__wave-stats" aria-label="Estimated illuminance statistics">
+      <div><dt>Minimum <small>lx</small></dt><dd data-el="wave-min">–</dd></div>
+      <div><dt>Maximum <small>lx</small></dt><dd data-el="wave-max">–</dd></div>
+      <div><dt>Average <small>lx</small></dt><dd data-el="wave-mean">–</dd></div>
+    </dl>
+    <figure class="slm__risk-chart">
+      <svg data-el="flicker-chart" viewBox="0 0 480 265" role="img" aria-label="IEEE 1789-2015 flicker risk chart"></svg>
+      <figcaption>
+        <span>${RISK_LABEL['no-risk']}</span>
+        <span>${RISK_LABEL['low-risk']}</span>
+        <span>${RISK_LABEL['high-risk']}</span>
+      </figcaption>
+    </figure>
     <p class="slm__flicker-note" data-el="flicker-note"></p>
   </div>
 </section>
 
-<section class="slm__log" aria-label="Reading log">
+<section class="slm__log" aria-labelledby="log-heading">
+  <h2 id="log-heading">Reading log</h2>
   <form class="slm__log-form" data-el="form">
     <label class="slm__field slm__field--grow">
       <span>Label</span>
       <input type="text" data-el="label" placeholder="e.g. desk lamp at 3000 K" maxlength="80" autocomplete="off">
     </label>
     <button class="slm__btn slm__btn--primary" type="submit" data-el="capture" disabled>Log reading</button>
+    <button class="slm__btn slm__btn--ghost" type="submit" data-el="capture-flicker" disabled>Log with flicker</button>
     <span class="slm__hint">Averages ${CAPTURE_SAMPLES} samples, about ${Math.round(CAPTURE_SAMPLES / 2)} seconds.</span>
   </form>
   <div class="slm__results" data-el="results" hidden>
@@ -3416,7 +3437,7 @@ function template() {
 </section>
 
 <footer class="slm__foot">
-  <p>Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" rel="noopener" target="_blank">Bluefy</a>) · <a href="https://github.com/natmart-in/sunday-light-meter" rel="noopener" target="_blank">Open source on GitHub</a> · <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">Diagnostics</button></p>
+  <p>Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" rel="noopener" target="_blank">Bluefy</a>) · <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">Diagnostics</button></p>
   <p class="slm__credits">Built on <a href="https://github.com/OlliV/open-light-master" rel="noopener" target="_blank">open-light-master</a> (Light Master 3 protocol and maths) and <a href="https://github.com/gabrielebaudo/opple-bridge" rel="noopener" target="_blank">opple-bridge</a> (Light Master 4 payloads and the app's coefficients), with notes from <a href="https://github.com/Geomaniac15/tag-tester" rel="noopener" target="_blank">tag-tester</a>. Not affiliated with Opple.</p>
 </footer>
 
@@ -3453,7 +3474,9 @@ function mount(root) {
     live: null,
     rawHistory: [],
     capture: null, // { samples: [], resolve, reject }
-    flicker: null, // last analysed flicker capture, attached to the next logged reading
+    flicker: null,
+    operation: null,
+    latestLux: null,
     readings: store.get(STORAGE.log, []),
     luxcal: store.get(STORAGE.luxcal, {}),
     meterKey: null,
@@ -3542,7 +3565,7 @@ function mount(root) {
   function setStatus(stateName, message) {
     els['status-text'].textContent = message;
     els.dot.className = `slm__dot slm__dot--${stateName}`;
-    const connected = stateName === 'connected';
+    const connected = stateName === 'connected' || (stateName === 'warning' && state.meter?.connected);
     const busy = stateName === 'reconnecting' || stateName === 'connecting' || stateName === 'calibrating' || stateName === 'requesting';
     els.connect.hidden = connected || busy;
     els.disconnect.hidden = !(connected || busy);
@@ -3552,8 +3575,7 @@ function mount(root) {
     // it back - still open, so the fallbacks are one click away.
     els.help.hidden = connected || busy || !support.ok;
     if (connected) els.help.open = false;
-    els.capture.disabled = !connected;
-    els['flicker-go'].disabled = !connected;
+    updateMeasurementControls(connected);
     if (stateName === 'disconnected') {
       els.model.hidden = true;
       els.battery.hidden = true;
@@ -3561,6 +3583,22 @@ function mount(root) {
       state.meterKey = null;
       renderLuxCal();
     }
+  }
+
+  function updateMeasurementControls(connected = state.meter?.connected) {
+    const disabled = !connected || Boolean(state.operation);
+    for (const name of ['capture', 'capture-flicker', 'flicker-go', 'luxcal-match', 'luxcal-apply', 'luxcal-reset']) {
+      els[name].disabled = disabled;
+    }
+  }
+
+  function interruptMeasurement() {
+    state.latestLux = null;
+    state.rawHistory = [];
+    state.flicker = null;
+    if (state.operation) state.operation.interrupted = true;
+    finishAverage(new Error('Meter disconnected during measurement'));
+    renderFlicker(null);
   }
 
   // -- lux calibration (per meter, this browser) ------------------------------
@@ -3623,9 +3661,15 @@ function mount(root) {
     }
     state.meter = meter;
     state.rawHistory = [];
+    state.latestLux = null;
     meter.addEventListener('log', (e) => diag(e.detail.message, e.detail.level, e.detail.ts));
     meter.addEventListener('status', (e) => {
       if (state.meter !== meter) return;
+      if (e.detail.state === 'reconnecting') {
+        interruptMeasurement();
+        state.live = null;
+        renderLive(null);
+      }
       setStatus(e.detail.state, e.detail.message);
       if (e.detail.state === 'connected') {
         els.model.textContent = meter.modelName();
@@ -3644,14 +3688,7 @@ function mount(root) {
       if (state.meter !== meter) return;
       state.meter = null;
       state.live = null;
-      state.flicker = null;
-      renderFlicker(null);
-      if (state.capture) {
-        const c = state.capture;
-        state.capture = null;
-        c.reject(new Error('Meter disconnected during capture'));
-        els.capture.textContent = 'Log reading';
-      }
+      interruptMeasurement();
       renderLive(null);
     });
   }
@@ -3740,6 +3777,7 @@ function mount(root) {
     const meter = state.meter;
     if (!meter) return;
     const cal = meter.calibration;
+    state.latestLux = reading.lux;
     state.rawHistory.push(reading.raw);
     if (state.rawHistory.length > LIVE_SMOOTHING) state.rawHistory.shift();
     const opts = { luxFactor: luxFactor() };
@@ -3750,42 +3788,48 @@ function mount(root) {
     if (state.capture) {
       state.capture.samples.push(reading.raw);
       const n = state.capture.samples.length;
-      els.capture.textContent = `Averaging… ${n}/${CAPTURE_SAMPLES}`;
+      state.operation.button.textContent = `Averaging… ${n}/${CAPTURE_SAMPLES}`;
       if (n >= CAPTURE_SAMPLES) {
         const avg = processMeasurement({ model: reading.model, raw: averageRaw(state.capture.samples), batteryRaw: 0 }, cal, opts);
-        const done = state.capture;
-        state.capture = null;
-        els.capture.textContent = 'Log reading';
-        els.capture.disabled = false;
-        done.resolve(avg);
+        finishAverage(null, avg);
       }
     }
   }
 
+  function finishAverage(error, reading) {
+    const capture = state.capture;
+    if (!capture) return;
+    state.capture = null;
+    clearTimeout(capture.timer);
+    if (error) capture.reject(error);
+    else capture.resolve(reading);
+  }
+
   function captureAverage() {
-    if (!state.meter || !state.meter.connected) return Promise.reject(new Error('Connect a meter first'));
-    if (state.capture) return Promise.reject(new Error('Already capturing'));
-    els.capture.disabled = true;
     return new Promise((resolve, reject) => {
-      state.capture = { samples: [], resolve, reject };
+      const timer = setTimeout(() => finishAverage(new Error('Timed out waiting for photometry samples')), 12000);
+      state.capture = { samples: [], resolve, reject, timer };
     });
   }
 
   // -- live render ----------------------------------------------------------
   function renderLive(r) {
     const lit = r && r.lux > 0.5 && Number.isFinite(r.cct);
-    els.cct.textContent = lit ? fmt.int(r.cct) : '––––';
+    els.cct.textContent = lit ? fmt.int(r.cct) : '–';
     els.lux.textContent = r ? fmt.lux(r.lux) : '–';
     els.duv.textContent = lit ? fmt.signed(r.duv, 4) : '–';
     els.tint.textContent = lit ? fmt.signed(r.tint, 0) : '–';
     els.ra.textContent = lit && r.Ra !== null ? fmt.fixed(r.Ra, 1) : '–';
     els.r9.textContent = lit && r.R ? fmt.fixed(r.R[8], 1) : '–';
     els.eml.textContent = lit && r.eml !== null ? fmt.int(r.eml) : '–';
-    els.xy.textContent = lit ? `${r.x.toFixed(4)}, ${r.y.toFixed(4)}` : '–';
+    const marker = cieMarker(lit ? r : null);
+    els['cie-marker'].innerHTML = marker;
+    els.xy.textContent = marker ? `${fmt.fixed(r.x, 4)}, ${fmt.fixed(r.y, 4)}` : '–';
+    els.uv.textContent = marker ? `${fmt.fixed(r.u, 4)}, ${fmt.fixed(r.v, 4)}` : '–';
     els['cs-wrap'].hidden = !(r && r.model === 'lm4');
     els.cs.textContent = lit && r.cs !== null ? fmt.fixed(r.cs, 3) : '–';
     els.mode.textContent = r && r.modeName ? `· ${r.modeName}` : '';
-    els.rlist.textContent = lit && r.R ? r.R.map((v) => Math.round(v)).join(' ') : '–';
+    for (let i = 0; i < 14; i++) els[`cri-${i}`].textContent = fmt.fixed(lit ? r.R?.[i] : null);
     els.ra.title = r && r.criSource === 'reconstruction' ? 'Estimated from a spectrum reconstructed from the six sensor bands' : r && r.criSource === 'spline' ? 'Estimated from a spline through the sensor bands' : r && r.criSource === 'opple-model' ? "Opple's LM4 model" : '';
 
     if (r && r.battery && r.battery.percent !== null) {
@@ -3793,16 +3837,6 @@ function mount(root) {
       els.battery.hidden = false;
     }
 
-    const sun = els.sun;
-    if (lit) {
-      const colour = cctToCss(r.cct);
-      const glow = Math.min(1, Math.log10(1 + r.lux) / 3.5);
-      sun.style.setProperty('--sun', colour);
-      sun.style.setProperty('--glow', glow.toFixed(3));
-      sun.classList.add('slm__sun--lit');
-    } else {
-      sun.classList.remove('slm__sun--lit');
-    }
     renderSpectrum(r);
   }
 
@@ -3828,38 +3862,50 @@ function mount(root) {
   }
 
   // -- flicker --------------------------------------------------------------
-  els['flicker-go'].addEventListener('click', async () => {
-    if (!state.meter || !state.meter.connected) return;
-    const btn = els['flicker-go'];
-    btn.disabled = true;
-    els['flicker-risk'].hidden = true;
-    try {
-      const result = await state.meter.measureFlicker({
-        onStage: ({ index }) => {
-          btn.textContent = `Measuring… pass ${index + 1}`;
-        },
-      });
-      state.flicker = { ...result, lux: state.live ? state.live.lux : null };
-      renderFlicker(result);
-      toast(
-        result.saturated
-          ? 'Too much light - the sensor is clipping. Move back and measure again.'
-          : !result.detected
-          ? result.lowSignal
-            ? 'Too little light for a flicker measurement'
-            : 'No flicker above the sensor noise floor'
-          : result.frequencyConfident
-            ? `Flicker ${result.modulationDepth.toFixed(2)}% at ${fmt.int(result.frequency)} Hz - ${FLICKER_KIND_LABEL[result.kind]}, ${RISK_LABEL[result.risk]}`
-            : `Flicker ${result.modulationDepth.toFixed(2)}%, no single frequency - ${FLICKER_KIND_LABEL[result.kind]}`,
-      );
-    } catch (err) {
-      diag(`flicker: ${err.message}`, 'error');
-      toast(err.message, true);
-    } finally {
-      btn.textContent = 'Measure flicker';
-      btn.disabled = !(state.meter && state.meter.connected);
+  function assertMeasurementLink(operation) {
+    if (operation.interrupted || operation.meter !== state.meter || !operation.meter.connected) {
+      throw new Error('Meter disconnected during measurement');
     }
-  });
+  }
+
+  async function runMeasurement(button, measure) {
+    if (state.operation || !state.meter?.connected) return;
+    const originalText = button.textContent;
+    const operation = { meter: state.meter, button, interrupted: false };
+    state.operation = operation;
+    updateMeasurementControls();
+    try {
+      await measure(operation);
+    } catch (err) {
+      const message = operation.interrupted ? 'Meter disconnected during measurement' : err.message;
+      diag(message, 'error');
+      toast(message, true);
+    } finally {
+      state.operation = null;
+      button.textContent = originalText;
+      updateMeasurementControls();
+    }
+  }
+
+  async function captureFlicker(operation) {
+    assertMeasurementLink(operation);
+    let lux = null;
+    const result = await operation.meter.measureFlicker({
+      onStage: ({ index }) => {
+        if (index === 0 && state.latestLux !== null) lux = state.latestLux * luxFactor();
+        operation.button.textContent = `Measuring flicker… pass ${index + 1}`;
+      },
+    });
+    assertMeasurementLink(operation);
+    state.flicker = { ...result, lux };
+    renderFlicker(state.flicker);
+    return state.flicker;
+  }
+
+  els['flicker-go'].addEventListener('click', () => runMeasurement(els['flicker-go'], async (operation) => {
+    await captureFlicker(operation);
+    toast('Flicker measurement complete');
+  }));
 
   function renderFlicker(f) {
     els['flicker-body'].hidden = !f;
@@ -3883,7 +3929,6 @@ function mount(root) {
     els['flicker-kind'].textContent = FLICKER_KIND_LABEL[f.kind];
     els['flicker-zone'].textContent = RISK_LABEL[f.risk];
     els['flicker-risk'].textContent = f.saturated ? 'Too much light' : f.detected ? RISK_LABEL[f.risk] : FLICKER_KIND_LABEL.none;
-    els['flicker-risk'].className = `slm__flicker-risk slm__flicker-risk--${f.risk}`;
     els['flicker-risk'].hidden = false;
     // One plain-English line about what was found. The chart carries the window and
     // bin-width detail.
@@ -3891,7 +3936,8 @@ function mount(root) {
     // its ceiling the trace flattens, so "no flicker" and a shrunken depth are
     // both artefacts of being too close, not findings.
     els['flicker-note'].textContent = f.saturated
-      ? `Too much light — ${Math.round(f.saturatedFraction * 100)}% of the samples are pinned at the sensor's ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.${f.detected ? ` The ${f.modulationDepth.toFixed(1)}% below is a floor, not a figure: the real depth is at least that.` : ''}`
+      ? `Too much light — ${Math.round(f.saturatedFraction * 100)}% of the samples are pinned at the sensor's ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.${f.detected ? ` The observed ${f.modulationDepth.toFixed(1)}% is a lower bound.` : ''}`
+      : f.slack ? 'Unexpected waveform layout. This capture could not be assessed.'
       : {
           none: f.pedestalSuspect
             ? `Too little light to measure flicker at all: the sensor read ${f.rawMin}-${f.rawMax} counts (of 4095), which is level with its own dark offset. Nothing about flicker can be concluded here - the trace above is the raw sensor output, not a flicker waveform. Move much closer or measure a brighter source.`
@@ -3903,78 +3949,27 @@ function mount(root) {
           ripple: 'A smooth wobble in the supply rather than switching, too fast to see.',
           broadband: 'Real, measurable modulation, but spread across frequencies rather than one - a noisy or drifting driver.',
         }[f.kind] + (f.nearNyquist ? ' ⚠ Close to the fastest this mode can see, so the frequency may be an alias of something faster.' : '');
-    // Draw the RAW counts whenever the analysed trace cannot be trusted. The
-    // coupled waveform is the thing under suspicion in exactly those cases -
-    // showing it drew a dramatic spike train under the words "No flicker
-    // detected", when the spikes were manufactured by subtracting more than
-    // the signal.
-    renderWave(f.lowSignal || f.pedestalSuspect ? f.waveform : f.coupled, f.lux);
-    renderRiskChart(f);
-  }
-
-  // Fixed axis, never auto-ranged to the trace. Auto-ranging is actively
-  // misleading here: it stretches sensor noise on a flicker-free lamp to fill
-  // the frame, so a 1% ripple and a 90% square wave draw the same picture.
-  // The scale is anchored to the peak sample, so the depth of the dip you see
-  // IS the modulation - and when the live lux reading is available the axis is
-  // labelled in lux (peak sample = peak lux, scaled through the mean), because
-  // an oscilloscope trace of light should read in units of light.
-  function renderWave(wave, lux) {
-    const svg = els['flicker-wave'];
-    if (!wave || !wave.length) {
-      svg.innerHTML = '';
-      els['wave-max'].textContent = '';
-      els['wave-min'].textContent = '';
-      return;
-    }
-    const max = Math.max(...wave) || 1;
-    let mean = 0;
-    for (const v of wave) mean += v;
-    mean /= wave.length;
-    const step = 1024 / wave.length;
-    const y = (pct) => 116 - (pct / 100) * 112; // 0 at the floor, peak at the top
-    let d = '';
-    for (let i = 0; i < wave.length; i++) {
-      d += `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)} ${y((wave[i] / max) * 100).toFixed(2)}`;
-    }
-    const grid = [0, 25, 50, 75, 100]
-      .map(
-        (pct) =>
-          `<line x1="0" x2="1024" y1="${y(pct).toFixed(2)}" y2="${y(pct).toFixed(2)}" stroke="currentColor" stroke-opacity="${pct === 0 || pct === 100 ? 0.35 : 0.15}" stroke-width="1" vector-effect="non-scaling-stroke"/>`,
-      )
-      .join('');
-    svg.innerHTML = `${grid}<path d="${d}" fill="none" stroke="#e86b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-    // Labels live in HTML, not the SVG - the SVG is stretched to fit and would
-    // shear any text inside it.
-    if (lux > 0 && mean > 0) {
-      els['wave-max'].textContent = `${fmt.lux((lux * max) / mean)} lx`;
-      els['wave-min'].textContent = '0 lx';
-    } else {
-      els['wave-max'].textContent = 'peak';
-      els['wave-min'].textContent = '0';
-    }
-  }
-
-  // The chart itself is a pure function in flicker.js (drawn from the same
-  // riskLimits() the badge uses, so the dot can never disagree with the label).
-  function renderRiskChart(f) {
-    const svg = els['flicker-chart'];
-    if (svg) svg.innerHTML = riskChartSvg(f);
+    const wave = waveformDisplay(f, f.lux);
+    els['flicker-wave'].innerHTML = waveformSvg(wave);
+    for (const key of ['min', 'max', 'mean']) els[`wave-${key}`].textContent = fmt.lux(wave.stats?.[key]);
+    els['flicker-chart'].innerHTML = riskChartSvg(f);
   }
 
   // -- reading log ----------------------------------------------------------
-  els.form.addEventListener('submit', async (e) => {
+  els.form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const label = els.label.value.trim() || `Reading ${state.readings.length + 1}`;
-    try {
+    const withFlicker = e.submitter === els['capture-flicker'];
+    const button = withFlicker ? els['capture-flicker'] : els.capture;
+    void runMeasurement(button, async (operation) => {
+      const label = els.label.value.trim() || `Reading ${state.readings.length + 1}`;
+      button.textContent = `Averaging… 0/${CAPTURE_SAMPLES}`;
       const r = await captureAverage();
-      if (!(r.lux > 0) || !Number.isFinite(r.cct)) {
-        toast('No light reaching the sensor', true);
-        return;
-      }
+      assertMeasurementLink(operation);
+      if (!(r.lux > 0) || !Number.isFinite(r.cct)) throw new Error('No light reaching the sensor');
+      const flicker = withFlicker ? await captureFlicker(operation) : null;
       state.readings.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        ts: Date.now(),
+        ts: r.ts,
         label,
         model: r.model,
         cct: r.cct,
@@ -3983,32 +3978,29 @@ function mount(root) {
         tint: r.tint,
         x: r.x,
         y: r.y,
+        u: r.u,
+        v: r.v,
         Ra: r.Ra,
         R: r.R,
         eml: r.eml,
         cs: r.cs,
         luxFactor: r.luxFactor,
-        // Flicker is a separate, slower capture, so a row carries it only if
-        // one was run for this light. Stored with its age so a stale capture
-        // from a different lamp is visible rather than silently attached.
-        flicker: state.flicker
-          ? {
-              detected: state.flicker.detected,
-              kind: state.flicker.kind,
-              modulationDepth: state.flicker.modulationDepth,
-              flickerIndex: state.flicker.flickerIndex,
-              frequency: state.flicker.frequency,
-              risk: state.flicker.risk,
-            }
-          : null,
+        flicker: flicker ? {
+          ts: flicker.ts,
+          unusable: Boolean(flicker.saturated || flicker.lowSignal || flicker.pedestalSuspect || flicker.slack),
+          detected: flicker.detected,
+          kind: flicker.kind,
+          modulationDepth: flicker.modulationDepth,
+          flickerIndex: flicker.flickerIndex,
+          frequency: flicker.frequency,
+          risk: flicker.risk,
+        } : null,
       });
       store.set(STORAGE.log, state.readings);
       renderReadings();
       els.label.value = '';
       toast(`Logged ${fmt.int(r.cct)} K · ${fmt.lux(r.lux)} lux`);
-    } catch (err) {
-      toast(err.message, true);
-    }
+    });
   });
 
   els.clear.addEventListener('click', () => {
@@ -4018,7 +4010,7 @@ function mount(root) {
   });
 
   els.export.addEventListener('click', () => {
-    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor'];
+    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor', 'u', 'v', 'flicker_time'];
     const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
     const lines = [cols.join(',')];
     for (const c of state.readings) {
@@ -4036,14 +4028,17 @@ function mount(root) {
           ...Array.from({ length: 14 }, (_, i) => (c.R ? c.R[i].toFixed(1) : '')),
           c.eml === null || c.eml === undefined ? '' : c.eml.toFixed(0),
           c.cs === null || c.cs === undefined ? '' : c.cs.toFixed(3),
-          c.flicker ? String(c.flicker.detected !== false) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.modulationDepth.toFixed(2) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.flickerIndex.toFixed(4) : '',
-          c.flicker && c.flicker.detected !== false && c.flicker.frequency > 0 ? c.flicker.frequency.toFixed(0) : '',
-          c.flicker ? c.flicker.kind || '' : '',
+          c.flicker && !c.flicker.unusable ? String(c.flicker.detected !== false) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false ? c.flicker.modulationDepth.toFixed(2) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false ? c.flicker.flickerIndex.toFixed(4) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false && c.flicker.frequency > 0 ? c.flicker.frequency.toFixed(0) : '',
+          c.flicker && !c.flicker.unusable ? c.flicker.kind || '' : '',
           c.flicker ? c.flicker.risk : '',
           c.model,
           (c.luxFactor ?? 1).toFixed(4),
+          Number.isFinite(c.u) ? c.u.toFixed(4) : '',
+          Number.isFinite(c.v) ? c.v.toFixed(4) : '',
+          Number.isFinite(c.flicker?.ts) ? new Date(c.flicker.ts).toISOString() : '',
         ].join(','),
       );
     }
@@ -4080,11 +4075,13 @@ function mount(root) {
           <td data-th="Flicker">${
             !c.flicker
               ? '–'
-              : c.flicker.detected === false
-                ? 'none found'
-                : !(c.flicker.frequency > 0)
-                  ? `${c.flicker.modulationDepth.toFixed(1)}% broadband`
-                  : `${c.flicker.modulationDepth.toFixed(1)}% @ ${c.flicker.frequency >= 1000 ? `${(c.flicker.frequency / 1000).toFixed(1)}k` : Math.round(c.flicker.frequency)} Hz`
+              : c.flicker.unusable
+                ? 'not assessed'
+                : c.flicker.detected === false
+                  ? 'none found'
+                  : !(c.flicker.frequency > 0)
+                    ? `${c.flicker.modulationDepth.toFixed(1)}% broadband`
+                    : `${c.flicker.modulationDepth.toFixed(1)}% @ ${c.flicker.frequency >= 1000 ? `${(c.flicker.frequency / 1000).toFixed(1)}k` : Math.round(c.flicker.frequency)} Hz`
           }</td>
           <td class="slm__muted slm__cell--xy" data-th="x, y">${c.x.toFixed(4)}, ${c.y.toFixed(4)}</td>
           <td class="slm__muted" data-th="Time">${fmt.time(c.ts)}</td>
@@ -4111,9 +4108,9 @@ function mount(root) {
 }
 
 if (typeof window !== 'undefined') {
-  window.SundayLightMeter = { mount };
-  const auto = document.getElementById('sunday-light-meter');
-  if (auto) window.SundayLightMeter.app = mount(auto);
+  window.LightMeter = { mount };
+  const auto = document.getElementById('light-meter');
+  if (auto) window.LightMeter.app = mount(auto);
 }
 
 </script>

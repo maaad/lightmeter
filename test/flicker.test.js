@@ -145,21 +145,22 @@ test('the spectrum finds a known tone and ignores DC', () => {
   assert.equal(magnitudeSpectrum([1, 2, 3]).length, 0); // not a power of two
 });
 
-test('IEEE PAR-1789 zones sit on the two published lines', () => {
-  // Below 10 Hz the limits are flat: 0.33% and 0.8%.
-  assert.deepEqual(riskLimits(1), { noRisk: 0.033 * 10, lowRisk: 0.08 * 10 });
-  assert.equal(assessRisk(100, 3.0), 'no-risk'); //  limit 3.3%
-  assert.equal(assessRisk(100, 5.0), 'low-risk'); // limit 8.0%
-  assert.equal(assessRisk(100, 12.0), 'high-risk');
-  assert.equal(assessRisk(120, 40), 'high-risk'); // a typical cheap LED bulb
-  // Above ~3 kHz the no-risk line is over 100% modulation, so frequency alone
-  // earns the rating - the reason "N times under the limit" is meaningless here.
-  assert.ok(riskLimits(14000).noRisk > 100);
-  assert.equal(assessRisk(14000, 1.56), 'no-risk');
-  // Real depth with no frequency behind it cannot be cleared - both boundaries
-  // are functions of frequency. "No risk" would be the worst default here.
-  assert.equal(assessRisk(0, 50), 'unknown');
-  assert.equal(assessRisk(0, 0.2), 'no-risk'); // below the instrument's own floor
+test('IEEE 1789 zones follow both branches and the upper cutoffs', () => {
+  assert.deepEqual(riskLimits(1), { noRisk: 0.01, lowRisk: 0.025 });
+  assert.deepEqual(riskLimits(50), { noRisk: 0.5, lowRisk: 1.25 });
+  assert.equal(assessRisk(50, 0.49), 'no-risk');
+  assert.equal(assessRisk(50, 0.5), 'low-risk');
+  assert.equal(assessRisk(50, 1.25), 'high-risk');
+  assert.equal(assessRisk(89.99, 2.5), 'high-risk');
+  assert.equal(assessRisk(90, 2.5), 'no-risk');
+  assert.equal(assessRisk(100, 5), 'low-risk');
+  assert.equal(assessRisk(120, 40), 'high-risk');
+  assert.equal(assessRisk(1250, 100), 'high-risk');
+  assert.equal(assessRisk(1250.01, 100), 'low-risk');
+  assert.equal(assessRisk(3000, 100), 'low-risk');
+  assert.equal(assessRisk(3000.01, 100), 'no-risk');
+  assert.equal(assessRisk(0, 0.2), 'unknown');
+  assert.equal(assessRisk(NaN, 50), 'unknown');
 });
 
 test('analyse turns a synthetic capture into the reported numbers', () => {
@@ -269,7 +270,7 @@ test('pure sensor noise is reported as no flicker, not as a frequency', () => {
   assert.equal(out.detected, false);
   assert.equal(out.frequency, 0, 'an undetected capture reports no frequency at all');
   assert.equal(out.kind, 'none');
-  assert.equal(out.risk, 'no-risk');
+  assert.equal(out.risk, 'unknown');
 
   // The positive control: a real tone at the same DC level clears the same
   // gate by a wide margin, so the threshold sits between them, not near either.
@@ -351,13 +352,12 @@ test('a light too bright for the sensor is called out, never called flicker-free
   assert.ok(ok.modulationDepth > 85);
   assert.equal(ok.risk, 'high-risk');
 
-  // Clipping: depth collapses, so the reading must be flagged rather than
-  // believed. It may still convict the lamp - clipping only shrinks depth.
+  // Clipping understates depth, so IEEE classification is unavailable.
   const clipped = run(40000);
   assert.equal(clipped.saturated, true);
   assert.ok(clipped.saturatedFraction > 0.02);
   assert.ok(clipped.modulationDepth < ok.modulationDepth, 'clipping understates depth - that is the bug');
-  assert.equal(clipped.risk, 'high-risk', 'a lower bound can still damn a lamp');
+  assert.equal(clipped.risk, 'unknown');
 
   // Fully pinned: the trace is a flat line and depth is 0. This is the
   // dangerous one - it reads exactly like a flicker-free light.
@@ -367,10 +367,10 @@ test('a light too bright for the sensor is called out, never called flicker-free
   assert.equal(flat.detected, false);
   assert.equal(flat.risk, 'unknown', 'a pinned sensor knows nothing - it must never report no-risk');
 
-  // A genuinely flicker-free source that is merely in range is still cleared.
+  // A steady trace has no frequency for an IEEE classification.
   const steady = analyseFlicker({ waveform: new Array(FLICKER_SAMPLES).fill(2000), range: 2, model: 'lm4' }, FLICKER_PERIODS.broad);
   assert.equal(steady.saturated, false);
-  assert.equal(steady.risk, 'no-risk');
+  assert.equal(steady.risk, 'unknown');
 
   // The narrow spike train we fixed earlier must not be mistaken for clipping:
   // a couple of lit samples per cycle is a strobe, not a plateau.

@@ -47,3 +47,46 @@ test('a live session still reconnects by itself after a dropped link', async () 
   assert.equal(fake.links, 2);
   meter.disconnect();
 });
+
+test('flicker keeps an in-flight photometry poll from scheduling a new poll mid-capture', async () => {
+  const meter = new OppleMeter();
+  meter.server = { connected: true };
+  meter.writeChar = {};
+  let calls = 0;
+  const pollStarted = Promise.withResolvers();
+  const pollDone = Promise.withResolvers();
+  const flickerStarted = Promise.withResolvers();
+  const flickerDone = Promise.withResolvers();
+  meter.measure = async () => {
+    if (++calls === 1) {
+      pollStarted.resolve();
+      await pollDone.promise;
+    }
+    return {};
+  };
+  meter.requestFlicker = async () => {
+    flickerStarted.resolve();
+    await flickerDone.promise;
+    return { frequency: 0, modulationDepth: 0, flickerIndex: 0, detected: false };
+  };
+
+  meter.startPolling(10);
+  try {
+    await pollStarted.promise;
+    const capture = meter.measureFlicker();
+    pollDone.resolve();
+    await flickerStarted.promise;
+    await sleep(40);
+    assert.equal(calls, 1);
+
+    const resumed = new Promise((resolve) => meter.addEventListener('reading', resolve, { once: true }));
+    flickerDone.resolve();
+    await capture;
+    await resumed;
+    assert.equal(calls, 2);
+  } finally {
+    meter.stopPolling();
+    flickerDone.resolve();
+    meter.server.connected = false;
+  }
+});

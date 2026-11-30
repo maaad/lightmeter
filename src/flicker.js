@@ -3,7 +3,7 @@
 // The meters can dump a 1024-sample waveform of the light hitting the sensor
 // (opcode REQ_FREQ 0x0A0A -> RES_FREQ 0x0A0B). From it we get percent
 // modulation depth, flicker index, the fundamental flicker frequency, and an
-// IEEE PAR-1789-2015 risk zone.
+// IEEE 1789-2015 risk zone.
 //
 // Two things make this different from a normal measurement:
 //
@@ -515,38 +515,28 @@ export function classifyFlicker({ detected, frequencyConfident = true, frequency
   return 'ripple';
 }
 
-// -- IEEE PAR-1789-2015 -----------------------------------------------------
-// Two straight lines with a floor below 10 Hz:
-//   no risk  : modulation % <= 0.033 * max(10, f)
-//   low risk : modulation % <= 0.080 * max(10, f)
-// Above ~3 kHz the no-risk line exceeds 100%, so any real light is no-risk on
-// frequency alone. That is why "N times under the limit" is a meaningless
-// claim up there and only the measured pair (depth AND frequency) should be
-// quoted.
-
+// IEEE 1789-2015, section 8.1.1, recommended practices 1 and 2.
 export function riskLimits(frequencyHz) {
-  const f = Math.max(10, frequencyHz || 0);
-  return { noRisk: 0.033 * f, lowRisk: 0.08 * f };
+  const lowFrequency = frequencyHz < 90;
+  return {
+    noRisk: frequencyHz > 3000 ? Infinity : (lowFrequency ? 0.01 : 0.0333) * frequencyHz,
+    lowRisk: frequencyHz > 1250 ? Infinity : (lowFrequency ? 0.025 : 0.08) * frequencyHz,
+  };
 }
 
 export function assessRisk(frequencyHz, modulationPct) {
-  // No frequency, no verdict. Both boundaries are functions of frequency, so a
-  // capture with real depth and no frequency cannot be cleared - and answering
-  // "No risk" there is the worst possible default: it is exactly the reading a
-  // deep, messy, genuinely risky flicker produces. Say we could not assess it.
-  if (!(frequencyHz > 0)) return modulationPct >= DETECT_DEPTH_PCT ? 'unknown' : 'no-risk';
-  if (!(modulationPct > 0)) return 'no-risk';
+  if (!(frequencyHz > 0) || !Number.isFinite(frequencyHz) || !Number.isFinite(modulationPct) || modulationPct < 0) return 'unknown';
   const { noRisk, lowRisk } = riskLimits(frequencyHz);
-  if (modulationPct <= noRisk) return 'no-risk';
-  if (modulationPct <= lowRisk) return 'low-risk';
+  if (modulationPct < noRisk) return 'no-risk';
+  if (modulationPct < lowRisk) return 'low-risk';
   return 'high-risk';
 }
 
-export const RISK_LABEL = { 'no-risk': 'No risk', 'low-risk': 'Low risk', 'high-risk': 'High risk', unknown: 'Not assessed' };
+export const RISK_LABEL = { 'no-risk': 'NOEL', 'low-risk': 'Low risk', 'high-risk': 'Above recommended limits', unknown: 'Not assessed' };
 
 /**
- * The PAR-1789 recommended-practice figure itself, as SVG markup for a
- * `viewBox="0 0 480 292"`: frequency (log, 1 Hz - 100 kHz) against percent
+ * The IEEE 1789 recommended-practice zones, as SVG markup for a
+ * `viewBox="0 0 480 265"`: frequency (log, 1 Hz - 100 kHz) against percent
  * modulation, split by the two boundary lines, with one capture plotted on it.
  *
  * Worth drawing rather than only printing the "No risk" label, because it shows
@@ -574,36 +564,32 @@ export function riskChartSvg(result) {
   const X = (hz) => x0 + ((Math.log10(Math.max(F_MIN, Math.min(F_MAX, hz))) - lx0) / lspan) * (x1 - x0);
   const Y = (pct) => y1 - (Math.max(0, Math.min(100, pct)) / 100) * (y1 - y0);
 
-  // Sample each boundary in log space. 10 Hz is included exactly because that
-  // is where the flat floor kinks into the linear part.
-  const freqs = [F_MIN, 10];
+  // Sample both sides of the 90 Hz step and each upper cutoff.
+  const freqs = [F_MIN, 90 - 1e-6, 90, 1250, 1250 + 1e-6, 3000, 3000 + 1e-6, F_MAX];
   for (let i = 0; i <= 120; i++) freqs.push(10 ** (lx0 + (i / 120) * lspan));
-  freqs.push(F_MAX);
   freqs.sort((a, b) => a - b);
-  const line = (slope) => freqs.map((hz) => `${X(hz).toFixed(1)},${Y(slope * Math.max(10, hz)).toFixed(1)}`).join(' ');
-  const band = (slope) => `${X(F_MIN).toFixed(1)},${Y(0).toFixed(1)} ${line(slope)} ${X(F_MAX).toFixed(1)},${Y(0).toFixed(1)}`;
+  const line = (zone) => freqs.map((hz) => `${X(hz).toFixed(1)},${Y(riskLimits(hz)[zone]).toFixed(1)}`).join(' ');
+  const band = (zone) => `${x0},${y1} ${line(zone)} ${x1},${y1}`;
 
-  // Painted back to front: high-risk fills the plot, low-risk covers it up to
-  // the 0.080 line, no-risk up to the 0.033 line.
   const zones = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#c0392b" fill-opacity="0.16"/>
-    <polygon points="${band(0.08)}" fill="#e8a33a" fill-opacity="0.45"/>
-    <polygon points="${band(0.033)}" fill="#3a9d5d" fill-opacity="0.45"/>
-    <polyline points="${line(0.08)}" fill="none" stroke="#b07a1e" stroke-width="1.2"/>
-    <polyline points="${line(0.033)}" fill="none" stroke="#2b7346" stroke-width="1.2"/>`;
+    <polygon points="${band('lowRisk')}" fill="#e8a33a" fill-opacity="0.45"/>
+    <polygon points="${band('noRisk')}" fill="#3a9d5d" fill-opacity="0.45"/>
+    <polyline points="${line('lowRisk')}" fill="none" stroke="#b07a1e" stroke-width="1.2"/>
+    <polyline points="${line('noRisk')}" fill="none" stroke="#2b7346" stroke-width="1.2"/>`;
 
   const hzLabel = (hz) => (hz >= 1000 ? `${hz / 1000}k` : `${hz}`);
   const xAxis = [1, 10, 100, 1000, 10000, 100000]
     .map(
       (hz) =>
         `<line x1="${X(hz).toFixed(1)}" x2="${X(hz).toFixed(1)}" y1="${y0}" y2="${y1}" stroke="currentColor" stroke-opacity="0.18"/>` +
-        `<text x="${X(hz).toFixed(1)}" y="${y1 + 15}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">${hzLabel(hz)}</text>`,
+        `<text x="${X(hz).toFixed(1)}" y="${y1 + 15}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">${hzLabel(hz)}</text>`,
     )
     .join('');
   const yAxis = [0, 25, 50, 75, 100]
     .map(
       (pct) =>
         `<line x1="${x0}" x2="${x1}" y1="${Y(pct).toFixed(1)}" y2="${Y(pct).toFixed(1)}" stroke="currentColor" stroke-opacity="0.18"/>` +
-        `<text x="${x0 - 6}" y="${(Y(pct) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.7">${pct}</text>`,
+        `<text x="${x0 - 6}" y="${(Y(pct) + 3.5).toFixed(1)}" text-anchor="end" font-size="14" fill="currentColor" fill-opacity="0.7">${pct}</text>`,
     )
     .join('');
 
@@ -614,9 +600,9 @@ export function riskChartSvg(result) {
   // It is drawn hollow at the best-guess frequency to say the
   // height is measured but the horizontal position is not to be trusted.
   let marker = '';
-  const plotHz = result && (result.frequency > 0 ? result.frequency : result.detected ? result.peakFrequency : 0);
+  const plotHz = result && (result.risk !== 'unknown' ? result.frequency : result.detected ? result.frequency || result.peakFrequency : 0);
   if (plotHz > 0) {
-    const unsure = !result.frequency;
+    const unsure = result.risk === 'unknown' || !result.frequency;
     const px = X(plotHz);
     const py = Y(result.modulationDepth);
     const res = result.resolution || 0;
@@ -624,22 +610,15 @@ export function riskChartSvg(result) {
     const hi = X(plotHz + res / 2);
     marker = `<line x1="${lo.toFixed(1)}" x2="${hi.toFixed(1)}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#292524" stroke-width="1.2"/>
       <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${unsure ? 'none' : '#e86b3a'}" stroke="#292524" stroke-width="1.4"${unsure ? ' stroke-dasharray="2 2"' : ''}/>
-      <text x="${(px > x1 - 90 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 90 ? 'end' : 'start'}" font-size="10" font-weight="600" fill="currentColor">${unsure ? 'this light (frequency uncertain)' : 'this light'}</text>`;
+      <text x="${(px > x1 - 128 ? px - 9 : px + 9).toFixed(1)}" y="${Math.max(py - 8, y0 + 10).toFixed(1)}" text-anchor="${px > x1 - 128 ? 'end' : 'start'}" font-size="14" font-weight="600" fill="currentColor">${unsure ? 'not assessed' : 'this light'}</text>`;
   }
-
-  const legend = `<g font-size="10" fill="currentColor" fill-opacity="0.8">
-    <rect x="${x0}" y="266" width="9" height="9" fill="#3a9d5d" fill-opacity="0.6"/><text x="${x0 + 13}" y="274">No risk</text>
-    <rect x="${x0 + 66}" y="266" width="9" height="9" fill="#e8a33a" fill-opacity="0.6"/><text x="${x0 + 79}" y="274">Low risk</text>
-    <rect x="${x0 + 140}" y="266" width="9" height="9" fill="#c0392b" fill-opacity="0.3"/><text x="${x0 + 153}" y="274">High risk</text>
-    <text x="${x1}" y="274" text-anchor="end" fill-opacity="0.6">IEEE PAR-1789-2015</text>
-  </g>`;
 
   return `${zones}${xAxis}${yAxis}
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="currentColor" stroke-opacity="0.35"/>
     ${marker}
-    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">Flicker frequency (Hz)</text>
-    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">Modulation (%)</text>
-    ${legend}`;
+    <text x="${(x0 + x1) / 2}" y="${y1 + 31}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7">Flicker frequency (Hz)</text>
+    <text x="13" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity="0.7" transform="rotate(-90 13 ${(y0 + y1) / 2})">Modulation (%)</text>
+    `;
 }
 
 /**
@@ -731,15 +710,9 @@ export function analyseFlicker(capture, period = DEFAULT_PERIOD) {
   // are noise. The off period (zeroFraction) is the PWM evidence there.
   const harmonics = spectralConfident ? harmonicRatio(mag, bin) : 0;
 
-  // Clipping only ever shrinks apparent depth, so a saturated capture may still
-  // convict a lamp - but it must never acquit one. "No risk" off a clipped
-  // trace is the same silent-toward-fine failure the flat waveform already is.
-  // Note there is no `detected` condition here: a FULLY clipped trace is a flat
-  // line, which reads as "no flicker" - the worst version of this failure. A
-  // pinned ADC carries no information about what is happening underneath it, so
-  // "we could not assess this" is the only honest answer either way.
-  const rawRisk = assessRisk(frequency, depth);
-  const risk = saturated && rawRisk === 'no-risk' ? 'unknown' : rawRisk;
+  const risk = saturated || lowSignal || pedestalSuspect || slack || nearNyquist || !frequencyConfident
+    ? 'unknown'
+    : assessRisk(frequency, depth);
 
   // The raw span, before any coupling. This is the diagnostic that separates
   // "the sensor ran out of headroom" from "the meter handed us a flat

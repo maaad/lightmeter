@@ -5,8 +5,9 @@
 // with CSV export, and a diagnostics panel.
 
 import { OppleMeter, bluetoothSupport, processMeasurement, releasePermittedDevices, advertisingState, meterKey, sanitiseLuxFactor, LUX_FACTOR_MIN, LUX_FACTOR_MAX } from './meter.js';
-import { cctToCss, wavelengthToCss } from './colour.js';
+import { wavelengthToCss } from './colour.js';
 import { RISK_LABEL, FLICKER_KIND_LABEL, riskChartSvg } from './flicker.js';
+import { CIE_CHART, cieMarker, waveformDisplay, waveformSvg } from './charts.js';
 
 const STORAGE = { log: 'slm.readings.v1', luxcal: 'slm.luxcal.v1' };
 const CAPTURE_SAMPLES = 8;
@@ -92,12 +93,10 @@ function template() {
 
 <div class="slm__notice slm__notice--reset" data-el="reset" hidden></div>
 
-<section class="slm__live" aria-label="Live reading">
-  <div class="slm__sun-wrap">
-    <div class="slm__sun" data-el="sun"><span class="slm__sun-core"></span></div>
-  </div>
+<section class="slm__live" aria-labelledby="photometry-heading">
+  <h2 id="photometry-heading">Photometry</h2>
   <div class="slm__hero">
-    <div class="slm__hero-value"><span data-el="cct">––––</span><span class="slm__hero-unit">K</span></div>
+    <div class="slm__hero-value"><span data-el="cct">–</span><span class="slm__hero-unit">K</span></div>
     <div class="slm__hero-label">Colour temperature <span data-el="mode" class="slm__mode"></span></div>
     <div class="slm__hero-sub"><b data-el="lux">–</b> lux &nbsp;·&nbsp; Duv <b data-el="duv">–</b> &nbsp;·&nbsp; tint <b data-el="tint">–</b></div>
   </div>
@@ -107,12 +106,22 @@ function template() {
     <div><dt>Melanopic <small>EML</small></dt><dd data-el="eml">–</dd></div>
     <div><dt>x, y</dt><dd data-el="xy" class="slm__small">–</dd></div>
     <div data-el="cs-wrap"><dt>Circadian <small>CS</small></dt><dd data-el="cs">–</dd></div>
-    <div><dt>R1–R14</dt><dd data-el="rlist" class="slm__rlist">–</dd></div>
+    <div><dt>u, v <small>CIE 1960</small></dt><dd data-el="uv" class="slm__small">–</dd></div>
+  </dl>
+  <figure class="slm__cie">
+    <figcaption>CIE 1931 · dashed line indicates the Planckian locus</figcaption>
+    <svg viewBox="0 0 390 372" role="img" aria-label="CIE 1931 chromaticity diagram">
+      ${CIE_CHART}<g data-el="cie-marker"></g>
+    </svg>
+  </figure>
+  <dl class="slm__cri" aria-label="Individual colour rendering indices">
+    ${Array.from({ length: 14 }, (_, i) => `<div><dt>R${i + 1}</dt><dd data-el="cri-${i}">–</dd></div>`).join('')}
   </dl>
   <div class="slm__spectrum" data-el="spectrum" aria-label="Sensor bands"></div>
 </section>
 
-<section class="slm__flicker" aria-label="Flicker">
+<section class="slm__flicker" aria-labelledby="flicker-heading">
+  <h2 id="flicker-heading">Flicker</h2>
   <div class="slm__flicker-bar">
     <button class="slm__btn slm__btn--primary" type="button" data-el="flicker-go" disabled>Measure flicker</button>
     <span class="slm__flicker-risk" data-el="flicker-risk" hidden></span>
@@ -124,25 +133,35 @@ function template() {
       <div><dt>Flicker index</dt><dd data-el="flicker-index">–</dd></div>
       <div><dt>Frequency</dt><dd data-el="flicker-freq">–</dd></div>
       <div><dt>Source <small>what is causing it</small></dt><dd data-el="flicker-kind">–</dd></div>
-      <div><dt>IEEE PAR-1789</dt><dd data-el="flicker-zone">–</dd></div>
+      <div><dt>IEEE 1789-2015</dt><dd data-el="flicker-zone">–</dd></div>
     </dl>
-    <div class="slm__wave-wrap">
-      <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 1024 120" preserveAspectRatio="none" role="img" aria-label="Flicker waveform"></svg>
-      <span class="slm__wave-label slm__wave-label--top" data-el="wave-max"></span>
-      <span class="slm__wave-label slm__wave-label--bottom" data-el="wave-min"></span>
-    </div>
-    <svg class="slm__risk-chart" data-el="flicker-chart" viewBox="0 0 480 292" role="img" aria-label="IEEE PAR-1789 flicker risk chart"></svg>
+    <svg class="slm__wave" data-el="flicker-wave" viewBox="0 0 500 172" role="img" aria-label="Flicker waveform"></svg>
+    <dl class="slm__metrics slm__wave-stats" aria-label="Estimated illuminance statistics">
+      <div><dt>Minimum <small>lx</small></dt><dd data-el="wave-min">–</dd></div>
+      <div><dt>Maximum <small>lx</small></dt><dd data-el="wave-max">–</dd></div>
+      <div><dt>Average <small>lx</small></dt><dd data-el="wave-mean">–</dd></div>
+    </dl>
+    <figure class="slm__risk-chart">
+      <svg data-el="flicker-chart" viewBox="0 0 480 265" role="img" aria-label="IEEE 1789-2015 flicker risk chart"></svg>
+      <figcaption>
+        <span>${RISK_LABEL['no-risk']}</span>
+        <span>${RISK_LABEL['low-risk']}</span>
+        <span>${RISK_LABEL['high-risk']}</span>
+      </figcaption>
+    </figure>
     <p class="slm__flicker-note" data-el="flicker-note"></p>
   </div>
 </section>
 
-<section class="slm__log" aria-label="Reading log">
+<section class="slm__log" aria-labelledby="log-heading">
+  <h2 id="log-heading">Reading log</h2>
   <form class="slm__log-form" data-el="form">
     <label class="slm__field slm__field--grow">
       <span>Label</span>
       <input type="text" data-el="label" placeholder="e.g. desk lamp at 3000 K" maxlength="80" autocomplete="off">
     </label>
     <button class="slm__btn slm__btn--primary" type="submit" data-el="capture" disabled>Log reading</button>
+    <button class="slm__btn slm__btn--ghost" type="submit" data-el="capture-flicker" disabled>Log with flicker</button>
     <span class="slm__hint">Averages ${CAPTURE_SAMPLES} samples, about ${Math.round(CAPTURE_SAMPLES / 2)} seconds.</span>
   </form>
   <div class="slm__results" data-el="results" hidden>
@@ -163,7 +182,7 @@ function template() {
 </section>
 
 <footer class="slm__foot">
-  <p>Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" rel="noopener" target="_blank">Bluefy</a>) · <a href="https://github.com/natmart-in/sunday-light-meter" rel="noopener" target="_blank">Open source on GitHub</a> · <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">Diagnostics</button></p>
+  <p>Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" rel="noopener" target="_blank">Bluefy</a>) · <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">Diagnostics</button></p>
   <p class="slm__credits">Built on <a href="https://github.com/OlliV/open-light-master" rel="noopener" target="_blank">open-light-master</a> (Light Master 3 protocol and maths) and <a href="https://github.com/gabrielebaudo/opple-bridge" rel="noopener" target="_blank">opple-bridge</a> (Light Master 4 payloads and the app's coefficients), with notes from <a href="https://github.com/Geomaniac15/tag-tester" rel="noopener" target="_blank">tag-tester</a>. Not affiliated with Opple.</p>
 </footer>
 
@@ -200,7 +219,9 @@ export function mount(root) {
     live: null,
     rawHistory: [],
     capture: null, // { samples: [], resolve, reject }
-    flicker: null, // last analysed flicker capture, attached to the next logged reading
+    flicker: null,
+    operation: null,
+    latestLux: null,
     readings: store.get(STORAGE.log, []),
     luxcal: store.get(STORAGE.luxcal, {}),
     meterKey: null,
@@ -289,7 +310,7 @@ export function mount(root) {
   function setStatus(stateName, message) {
     els['status-text'].textContent = message;
     els.dot.className = `slm__dot slm__dot--${stateName}`;
-    const connected = stateName === 'connected';
+    const connected = stateName === 'connected' || (stateName === 'warning' && state.meter?.connected);
     const busy = stateName === 'reconnecting' || stateName === 'connecting' || stateName === 'calibrating' || stateName === 'requesting';
     els.connect.hidden = connected || busy;
     els.disconnect.hidden = !(connected || busy);
@@ -299,8 +320,7 @@ export function mount(root) {
     // it back - still open, so the fallbacks are one click away.
     els.help.hidden = connected || busy || !support.ok;
     if (connected) els.help.open = false;
-    els.capture.disabled = !connected;
-    els['flicker-go'].disabled = !connected;
+    updateMeasurementControls(connected);
     if (stateName === 'disconnected') {
       els.model.hidden = true;
       els.battery.hidden = true;
@@ -308,6 +328,22 @@ export function mount(root) {
       state.meterKey = null;
       renderLuxCal();
     }
+  }
+
+  function updateMeasurementControls(connected = state.meter?.connected) {
+    const disabled = !connected || Boolean(state.operation);
+    for (const name of ['capture', 'capture-flicker', 'flicker-go', 'luxcal-match', 'luxcal-apply', 'luxcal-reset']) {
+      els[name].disabled = disabled;
+    }
+  }
+
+  function interruptMeasurement() {
+    state.latestLux = null;
+    state.rawHistory = [];
+    state.flicker = null;
+    if (state.operation) state.operation.interrupted = true;
+    finishAverage(new Error('Meter disconnected during measurement'));
+    renderFlicker(null);
   }
 
   // -- lux calibration (per meter, this browser) ------------------------------
@@ -370,9 +406,15 @@ export function mount(root) {
     }
     state.meter = meter;
     state.rawHistory = [];
+    state.latestLux = null;
     meter.addEventListener('log', (e) => diag(e.detail.message, e.detail.level, e.detail.ts));
     meter.addEventListener('status', (e) => {
       if (state.meter !== meter) return;
+      if (e.detail.state === 'reconnecting') {
+        interruptMeasurement();
+        state.live = null;
+        renderLive(null);
+      }
       setStatus(e.detail.state, e.detail.message);
       if (e.detail.state === 'connected') {
         els.model.textContent = meter.modelName();
@@ -391,14 +433,7 @@ export function mount(root) {
       if (state.meter !== meter) return;
       state.meter = null;
       state.live = null;
-      state.flicker = null;
-      renderFlicker(null);
-      if (state.capture) {
-        const c = state.capture;
-        state.capture = null;
-        c.reject(new Error('Meter disconnected during capture'));
-        els.capture.textContent = 'Log reading';
-      }
+      interruptMeasurement();
       renderLive(null);
     });
   }
@@ -487,6 +522,7 @@ export function mount(root) {
     const meter = state.meter;
     if (!meter) return;
     const cal = meter.calibration;
+    state.latestLux = reading.lux;
     state.rawHistory.push(reading.raw);
     if (state.rawHistory.length > LIVE_SMOOTHING) state.rawHistory.shift();
     const opts = { luxFactor: luxFactor() };
@@ -497,42 +533,48 @@ export function mount(root) {
     if (state.capture) {
       state.capture.samples.push(reading.raw);
       const n = state.capture.samples.length;
-      els.capture.textContent = `Averaging… ${n}/${CAPTURE_SAMPLES}`;
+      state.operation.button.textContent = `Averaging… ${n}/${CAPTURE_SAMPLES}`;
       if (n >= CAPTURE_SAMPLES) {
         const avg = processMeasurement({ model: reading.model, raw: averageRaw(state.capture.samples), batteryRaw: 0 }, cal, opts);
-        const done = state.capture;
-        state.capture = null;
-        els.capture.textContent = 'Log reading';
-        els.capture.disabled = false;
-        done.resolve(avg);
+        finishAverage(null, avg);
       }
     }
   }
 
+  function finishAverage(error, reading) {
+    const capture = state.capture;
+    if (!capture) return;
+    state.capture = null;
+    clearTimeout(capture.timer);
+    if (error) capture.reject(error);
+    else capture.resolve(reading);
+  }
+
   function captureAverage() {
-    if (!state.meter || !state.meter.connected) return Promise.reject(new Error('Connect a meter first'));
-    if (state.capture) return Promise.reject(new Error('Already capturing'));
-    els.capture.disabled = true;
     return new Promise((resolve, reject) => {
-      state.capture = { samples: [], resolve, reject };
+      const timer = setTimeout(() => finishAverage(new Error('Timed out waiting for photometry samples')), 12000);
+      state.capture = { samples: [], resolve, reject, timer };
     });
   }
 
   // -- live render ----------------------------------------------------------
   function renderLive(r) {
     const lit = r && r.lux > 0.5 && Number.isFinite(r.cct);
-    els.cct.textContent = lit ? fmt.int(r.cct) : '––––';
+    els.cct.textContent = lit ? fmt.int(r.cct) : '–';
     els.lux.textContent = r ? fmt.lux(r.lux) : '–';
     els.duv.textContent = lit ? fmt.signed(r.duv, 4) : '–';
     els.tint.textContent = lit ? fmt.signed(r.tint, 0) : '–';
     els.ra.textContent = lit && r.Ra !== null ? fmt.fixed(r.Ra, 1) : '–';
     els.r9.textContent = lit && r.R ? fmt.fixed(r.R[8], 1) : '–';
     els.eml.textContent = lit && r.eml !== null ? fmt.int(r.eml) : '–';
-    els.xy.textContent = lit ? `${r.x.toFixed(4)}, ${r.y.toFixed(4)}` : '–';
+    const marker = cieMarker(lit ? r : null);
+    els['cie-marker'].innerHTML = marker;
+    els.xy.textContent = marker ? `${fmt.fixed(r.x, 4)}, ${fmt.fixed(r.y, 4)}` : '–';
+    els.uv.textContent = marker ? `${fmt.fixed(r.u, 4)}, ${fmt.fixed(r.v, 4)}` : '–';
     els['cs-wrap'].hidden = !(r && r.model === 'lm4');
     els.cs.textContent = lit && r.cs !== null ? fmt.fixed(r.cs, 3) : '–';
     els.mode.textContent = r && r.modeName ? `· ${r.modeName}` : '';
-    els.rlist.textContent = lit && r.R ? r.R.map((v) => Math.round(v)).join(' ') : '–';
+    for (let i = 0; i < 14; i++) els[`cri-${i}`].textContent = fmt.fixed(lit ? r.R?.[i] : null);
     els.ra.title = r && r.criSource === 'reconstruction' ? 'Estimated from a spectrum reconstructed from the six sensor bands' : r && r.criSource === 'spline' ? 'Estimated from a spline through the sensor bands' : r && r.criSource === 'opple-model' ? "Opple's LM4 model" : '';
 
     if (r && r.battery && r.battery.percent !== null) {
@@ -540,16 +582,6 @@ export function mount(root) {
       els.battery.hidden = false;
     }
 
-    const sun = els.sun;
-    if (lit) {
-      const colour = cctToCss(r.cct);
-      const glow = Math.min(1, Math.log10(1 + r.lux) / 3.5);
-      sun.style.setProperty('--sun', colour);
-      sun.style.setProperty('--glow', glow.toFixed(3));
-      sun.classList.add('slm__sun--lit');
-    } else {
-      sun.classList.remove('slm__sun--lit');
-    }
     renderSpectrum(r);
   }
 
@@ -575,38 +607,50 @@ export function mount(root) {
   }
 
   // -- flicker --------------------------------------------------------------
-  els['flicker-go'].addEventListener('click', async () => {
-    if (!state.meter || !state.meter.connected) return;
-    const btn = els['flicker-go'];
-    btn.disabled = true;
-    els['flicker-risk'].hidden = true;
-    try {
-      const result = await state.meter.measureFlicker({
-        onStage: ({ index }) => {
-          btn.textContent = `Measuring… pass ${index + 1}`;
-        },
-      });
-      state.flicker = { ...result, lux: state.live ? state.live.lux : null };
-      renderFlicker(result);
-      toast(
-        result.saturated
-          ? 'Too much light - the sensor is clipping. Move back and measure again.'
-          : !result.detected
-          ? result.lowSignal
-            ? 'Too little light for a flicker measurement'
-            : 'No flicker above the sensor noise floor'
-          : result.frequencyConfident
-            ? `Flicker ${result.modulationDepth.toFixed(2)}% at ${fmt.int(result.frequency)} Hz - ${FLICKER_KIND_LABEL[result.kind]}, ${RISK_LABEL[result.risk]}`
-            : `Flicker ${result.modulationDepth.toFixed(2)}%, no single frequency - ${FLICKER_KIND_LABEL[result.kind]}`,
-      );
-    } catch (err) {
-      diag(`flicker: ${err.message}`, 'error');
-      toast(err.message, true);
-    } finally {
-      btn.textContent = 'Measure flicker';
-      btn.disabled = !(state.meter && state.meter.connected);
+  function assertMeasurementLink(operation) {
+    if (operation.interrupted || operation.meter !== state.meter || !operation.meter.connected) {
+      throw new Error('Meter disconnected during measurement');
     }
-  });
+  }
+
+  async function runMeasurement(button, measure) {
+    if (state.operation || !state.meter?.connected) return;
+    const originalText = button.textContent;
+    const operation = { meter: state.meter, button, interrupted: false };
+    state.operation = operation;
+    updateMeasurementControls();
+    try {
+      await measure(operation);
+    } catch (err) {
+      const message = operation.interrupted ? 'Meter disconnected during measurement' : err.message;
+      diag(message, 'error');
+      toast(message, true);
+    } finally {
+      state.operation = null;
+      button.textContent = originalText;
+      updateMeasurementControls();
+    }
+  }
+
+  async function captureFlicker(operation) {
+    assertMeasurementLink(operation);
+    let lux = null;
+    const result = await operation.meter.measureFlicker({
+      onStage: ({ index }) => {
+        if (index === 0 && state.latestLux !== null) lux = state.latestLux * luxFactor();
+        operation.button.textContent = `Measuring flicker… pass ${index + 1}`;
+      },
+    });
+    assertMeasurementLink(operation);
+    state.flicker = { ...result, lux };
+    renderFlicker(state.flicker);
+    return state.flicker;
+  }
+
+  els['flicker-go'].addEventListener('click', () => runMeasurement(els['flicker-go'], async (operation) => {
+    await captureFlicker(operation);
+    toast('Flicker measurement complete');
+  }));
 
   function renderFlicker(f) {
     els['flicker-body'].hidden = !f;
@@ -630,7 +674,6 @@ export function mount(root) {
     els['flicker-kind'].textContent = FLICKER_KIND_LABEL[f.kind];
     els['flicker-zone'].textContent = RISK_LABEL[f.risk];
     els['flicker-risk'].textContent = f.saturated ? 'Too much light' : f.detected ? RISK_LABEL[f.risk] : FLICKER_KIND_LABEL.none;
-    els['flicker-risk'].className = `slm__flicker-risk slm__flicker-risk--${f.risk}`;
     els['flicker-risk'].hidden = false;
     // One plain-English line about what was found. The chart carries the window and
     // bin-width detail.
@@ -638,7 +681,8 @@ export function mount(root) {
     // its ceiling the trace flattens, so "no flicker" and a shrunken depth are
     // both artefacts of being too close, not findings.
     els['flicker-note'].textContent = f.saturated
-      ? `Too much light — ${Math.round(f.saturatedFraction * 100)}% of the samples are pinned at the sensor's ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.${f.detected ? ` The ${f.modulationDepth.toFixed(1)}% below is a floor, not a figure: the real depth is at least that.` : ''}`
+      ? `Too much light — ${Math.round(f.saturatedFraction * 100)}% of the samples are pinned at the sensor's ceiling, which flattens the trace and makes any flicker look smaller than it is. Move the meter back or dim the source and measure again.${f.detected ? ` The observed ${f.modulationDepth.toFixed(1)}% is a lower bound.` : ''}`
+      : f.slack ? 'Unexpected waveform layout. This capture could not be assessed.'
       : {
           none: f.pedestalSuspect
             ? `Too little light to measure flicker at all: the sensor read ${f.rawMin}-${f.rawMax} counts (of 4095), which is level with its own dark offset. Nothing about flicker can be concluded here - the trace above is the raw sensor output, not a flicker waveform. Move much closer or measure a brighter source.`
@@ -650,78 +694,27 @@ export function mount(root) {
           ripple: 'A smooth wobble in the supply rather than switching, too fast to see.',
           broadband: 'Real, measurable modulation, but spread across frequencies rather than one - a noisy or drifting driver.',
         }[f.kind] + (f.nearNyquist ? ' ⚠ Close to the fastest this mode can see, so the frequency may be an alias of something faster.' : '');
-    // Draw the RAW counts whenever the analysed trace cannot be trusted. The
-    // coupled waveform is the thing under suspicion in exactly those cases -
-    // showing it drew a dramatic spike train under the words "No flicker
-    // detected", when the spikes were manufactured by subtracting more than
-    // the signal.
-    renderWave(f.lowSignal || f.pedestalSuspect ? f.waveform : f.coupled, f.lux);
-    renderRiskChart(f);
-  }
-
-  // Fixed axis, never auto-ranged to the trace. Auto-ranging is actively
-  // misleading here: it stretches sensor noise on a flicker-free lamp to fill
-  // the frame, so a 1% ripple and a 90% square wave draw the same picture.
-  // The scale is anchored to the peak sample, so the depth of the dip you see
-  // IS the modulation - and when the live lux reading is available the axis is
-  // labelled in lux (peak sample = peak lux, scaled through the mean), because
-  // an oscilloscope trace of light should read in units of light.
-  function renderWave(wave, lux) {
-    const svg = els['flicker-wave'];
-    if (!wave || !wave.length) {
-      svg.innerHTML = '';
-      els['wave-max'].textContent = '';
-      els['wave-min'].textContent = '';
-      return;
-    }
-    const max = Math.max(...wave) || 1;
-    let mean = 0;
-    for (const v of wave) mean += v;
-    mean /= wave.length;
-    const step = 1024 / wave.length;
-    const y = (pct) => 116 - (pct / 100) * 112; // 0 at the floor, peak at the top
-    let d = '';
-    for (let i = 0; i < wave.length; i++) {
-      d += `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)} ${y((wave[i] / max) * 100).toFixed(2)}`;
-    }
-    const grid = [0, 25, 50, 75, 100]
-      .map(
-        (pct) =>
-          `<line x1="0" x2="1024" y1="${y(pct).toFixed(2)}" y2="${y(pct).toFixed(2)}" stroke="currentColor" stroke-opacity="${pct === 0 || pct === 100 ? 0.35 : 0.15}" stroke-width="1" vector-effect="non-scaling-stroke"/>`,
-      )
-      .join('');
-    svg.innerHTML = `${grid}<path d="${d}" fill="none" stroke="#e86b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-    // Labels live in HTML, not the SVG - the SVG is stretched to fit and would
-    // shear any text inside it.
-    if (lux > 0 && mean > 0) {
-      els['wave-max'].textContent = `${fmt.lux((lux * max) / mean)} lx`;
-      els['wave-min'].textContent = '0 lx';
-    } else {
-      els['wave-max'].textContent = 'peak';
-      els['wave-min'].textContent = '0';
-    }
-  }
-
-  // The chart itself is a pure function in flicker.js (drawn from the same
-  // riskLimits() the badge uses, so the dot can never disagree with the label).
-  function renderRiskChart(f) {
-    const svg = els['flicker-chart'];
-    if (svg) svg.innerHTML = riskChartSvg(f);
+    const wave = waveformDisplay(f, f.lux);
+    els['flicker-wave'].innerHTML = waveformSvg(wave);
+    for (const key of ['min', 'max', 'mean']) els[`wave-${key}`].textContent = fmt.lux(wave.stats?.[key]);
+    els['flicker-chart'].innerHTML = riskChartSvg(f);
   }
 
   // -- reading log ----------------------------------------------------------
-  els.form.addEventListener('submit', async (e) => {
+  els.form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const label = els.label.value.trim() || `Reading ${state.readings.length + 1}`;
-    try {
+    const withFlicker = e.submitter === els['capture-flicker'];
+    const button = withFlicker ? els['capture-flicker'] : els.capture;
+    void runMeasurement(button, async (operation) => {
+      const label = els.label.value.trim() || `Reading ${state.readings.length + 1}`;
+      button.textContent = `Averaging… 0/${CAPTURE_SAMPLES}`;
       const r = await captureAverage();
-      if (!(r.lux > 0) || !Number.isFinite(r.cct)) {
-        toast('No light reaching the sensor', true);
-        return;
-      }
+      assertMeasurementLink(operation);
+      if (!(r.lux > 0) || !Number.isFinite(r.cct)) throw new Error('No light reaching the sensor');
+      const flicker = withFlicker ? await captureFlicker(operation) : null;
       state.readings.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        ts: Date.now(),
+        ts: r.ts,
         label,
         model: r.model,
         cct: r.cct,
@@ -730,32 +723,29 @@ export function mount(root) {
         tint: r.tint,
         x: r.x,
         y: r.y,
+        u: r.u,
+        v: r.v,
         Ra: r.Ra,
         R: r.R,
         eml: r.eml,
         cs: r.cs,
         luxFactor: r.luxFactor,
-        // Flicker is a separate, slower capture, so a row carries it only if
-        // one was run for this light. Stored with its age so a stale capture
-        // from a different lamp is visible rather than silently attached.
-        flicker: state.flicker
-          ? {
-              detected: state.flicker.detected,
-              kind: state.flicker.kind,
-              modulationDepth: state.flicker.modulationDepth,
-              flickerIndex: state.flicker.flickerIndex,
-              frequency: state.flicker.frequency,
-              risk: state.flicker.risk,
-            }
-          : null,
+        flicker: flicker ? {
+          ts: flicker.ts,
+          unusable: Boolean(flicker.saturated || flicker.lowSignal || flicker.pedestalSuspect || flicker.slack),
+          detected: flicker.detected,
+          kind: flicker.kind,
+          modulationDepth: flicker.modulationDepth,
+          flickerIndex: flicker.flickerIndex,
+          frequency: flicker.frequency,
+          risk: flicker.risk,
+        } : null,
       });
       store.set(STORAGE.log, state.readings);
       renderReadings();
       els.label.value = '';
       toast(`Logged ${fmt.int(r.cct)} K · ${fmt.lux(r.lux)} lux`);
-    } catch (err) {
-      toast(err.message, true);
-    }
+    });
   });
 
   els.clear.addEventListener('click', () => {
@@ -765,7 +755,7 @@ export function mount(root) {
   });
 
   els.export.addEventListener('click', () => {
-    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor'];
+    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor', 'u', 'v', 'flicker_time'];
     const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
     const lines = [cols.join(',')];
     for (const c of state.readings) {
@@ -783,14 +773,17 @@ export function mount(root) {
           ...Array.from({ length: 14 }, (_, i) => (c.R ? c.R[i].toFixed(1) : '')),
           c.eml === null || c.eml === undefined ? '' : c.eml.toFixed(0),
           c.cs === null || c.cs === undefined ? '' : c.cs.toFixed(3),
-          c.flicker ? String(c.flicker.detected !== false) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.modulationDepth.toFixed(2) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.flickerIndex.toFixed(4) : '',
-          c.flicker && c.flicker.detected !== false && c.flicker.frequency > 0 ? c.flicker.frequency.toFixed(0) : '',
-          c.flicker ? c.flicker.kind || '' : '',
+          c.flicker && !c.flicker.unusable ? String(c.flicker.detected !== false) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false ? c.flicker.modulationDepth.toFixed(2) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false ? c.flicker.flickerIndex.toFixed(4) : '',
+          c.flicker && !c.flicker.unusable && c.flicker.detected !== false && c.flicker.frequency > 0 ? c.flicker.frequency.toFixed(0) : '',
+          c.flicker && !c.flicker.unusable ? c.flicker.kind || '' : '',
           c.flicker ? c.flicker.risk : '',
           c.model,
           (c.luxFactor ?? 1).toFixed(4),
+          Number.isFinite(c.u) ? c.u.toFixed(4) : '',
+          Number.isFinite(c.v) ? c.v.toFixed(4) : '',
+          Number.isFinite(c.flicker?.ts) ? new Date(c.flicker.ts).toISOString() : '',
         ].join(','),
       );
     }
@@ -827,11 +820,13 @@ export function mount(root) {
           <td data-th="Flicker">${
             !c.flicker
               ? '–'
-              : c.flicker.detected === false
-                ? 'none found'
-                : !(c.flicker.frequency > 0)
-                  ? `${c.flicker.modulationDepth.toFixed(1)}% broadband`
-                  : `${c.flicker.modulationDepth.toFixed(1)}% @ ${c.flicker.frequency >= 1000 ? `${(c.flicker.frequency / 1000).toFixed(1)}k` : Math.round(c.flicker.frequency)} Hz`
+              : c.flicker.unusable
+                ? 'not assessed'
+                : c.flicker.detected === false
+                  ? 'none found'
+                  : !(c.flicker.frequency > 0)
+                    ? `${c.flicker.modulationDepth.toFixed(1)}% broadband`
+                    : `${c.flicker.modulationDepth.toFixed(1)}% @ ${c.flicker.frequency >= 1000 ? `${(c.flicker.frequency / 1000).toFixed(1)}k` : Math.round(c.flicker.frequency)} Hz`
           }</td>
           <td class="slm__muted slm__cell--xy" data-th="x, y">${c.x.toFixed(4)}, ${c.y.toFixed(4)}</td>
           <td class="slm__muted" data-th="Time">${fmt.time(c.ts)}</td>
@@ -858,7 +853,7 @@ export function mount(root) {
 }
 
 if (typeof window !== 'undefined') {
-  window.SundayLightMeter = { mount };
-  const auto = document.getElementById('sunday-light-meter');
-  if (auto) window.SundayLightMeter.app = mount(auto);
+  window.LightMeter = { mount };
+  const auto = document.getElementById('light-meter');
+  if (auto) window.LightMeter.app = mount(auto);
 }

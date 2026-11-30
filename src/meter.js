@@ -436,7 +436,7 @@ export class OppleMeter extends EventTarget {
       if (!best) throw new Error('No flicker data returned');
       return { ...best, passes: results };
     } finally {
-      if (wasPolling) this.startPolling(this.pollInterval);
+      if (wasPolling && this.connected && !this.pollTimer) this.startPolling(this.pollInterval);
     }
   }
 
@@ -524,6 +524,7 @@ export class OppleMeter extends EventTarget {
     this.pollInterval = intervalMs;
     this.stopPolling();
     const tick = async () => {
+      const timer = this.pollTimer;
       if (!this.connected) return;
       if (!this.inFlight) {
         this.inFlight = true;
@@ -532,6 +533,7 @@ export class OppleMeter extends EventTarget {
           this.consecutiveTimeouts = 0;
           this.emit('reading', reading);
         } catch (err) {
+          if (this.pollTimer !== timer) return;
           this.consecutiveTimeouts += 1;
           this.log(`poll: ${err.message} (${this.consecutiveTimeouts}/${MAX_CONSECUTIVE_TIMEOUTS})`, 'warn');
           if (this.consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS) {
@@ -545,7 +547,7 @@ export class OppleMeter extends EventTarget {
           this.inFlight = false;
         }
       }
-      this.pollTimer = setTimeout(tick, this.pollInterval);
+      if (this.pollTimer === timer) this.pollTimer = setTimeout(tick, this.pollInterval);
     };
     this.pollTimer = setTimeout(tick, 0);
   }
