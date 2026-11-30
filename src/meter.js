@@ -401,10 +401,8 @@ export class OppleMeter extends EventTarget {
   }
 
   /**
-   * The Opple app's three-stage cascade. No single sampling mode resolves both
-   * mains-frequency PWM and switching ripple, so it starts broad and escalates
-   * only when the broad pass says the flicker is fast. `onStage` reports each
-   * pass so the UI can show progress.
+   * Start with the broad sampling mode and use a longer or faster pass when
+   * needed. `onStage` reports each pass so the UI can show progress.
    */
   async measureFlicker({ onStage = () => {} } = {}) {
     const wasPolling = !!this.pollTimer;

@@ -109,10 +109,7 @@ const CREDIT_LINKS = {
 function template() {
   return `
 <header class="page-head">
-  <div>
-    <h1>${msg("Light Meter")}</h1>
-    <p>${msg("For OPPLE Light Master III and IV")}</p>
-  </div>
+  <h1>${msg("Light Meter")}</h1>
   <label class="slm__language">
     <span>${msg("Language")}</span>
     <select data-el="language">
@@ -125,14 +122,11 @@ function template() {
 <div class="slm__notice" data-el="support" hidden></div>
 
 <section class="slm__connect" ${msgAttr("aria-label", "Meter connection")}>
-  <div class="slm__connect-left">
-    <button class="slm__btn slm__btn--primary" type="button" data-el="connect">${msg("Connect light meter")}</button>
-    <button class="slm__btn slm__btn--ghost" type="button" data-el="disconnect" hidden>${msg("Disconnect")}</button>
-  </div>
+  <button class="slm__btn slm__btn--primary" type="button" data-el="connect">${msg("Connect light meter")}</button>
+  <button class="slm__btn slm__btn--ghost" type="button" data-el="disconnect" hidden>${msg("Disconnect")}</button>
   <div class="slm__status">
     <span class="slm__dot" data-el="dot"></span>
     <span data-el="status-text"></span>
-    <span class="slm__chip" data-el="model" hidden></span>
     <span class="slm__chip" data-el="battery" hidden></span>
     <span class="slm__chip slm__chip--warn" data-el="uncal" hidden ${msgAttr("title", "The meter did not return its calibration factors - readings are raw")}>${msg("uncalibrated")}</span>
     <span class="slm__chip" data-el="luxcal-chip" hidden ${msgAttr("title", "Your lux calibration for this meter is applied")}></span>
@@ -264,11 +258,17 @@ function template() {
 </section>
 
 <footer class="slm__foot">
-  <p><span data-el="compatibility"></span><button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">${msg("Diagnostics")}</button></p>
-  <p class="slm__credits" data-el="credits"></p>
+  <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle" aria-expanded="false" aria-controls="slm-diagnostics">${msg("Diagnostics")}</button>
+  <details>
+    <summary class="slm__question" ${msgAttr("aria-label", "Compatibility and credits")}>?</summary>
+    <div class="slm__help-panel">
+      <p data-el="compatibility"></p>
+      <p data-el="credits"></p>
+    </div>
+  </details>
 </footer>
 
-<section class="slm__diag" data-el="diag" hidden ${msgAttr("aria-label", "Diagnostics")}>
+<section class="slm__diag" id="slm-diagnostics" data-el="diag" hidden ${msgAttr("aria-label", "Diagnostics")}>
   <div class="slm__diag-bar">
     <b>${msg("Diagnostics")}</b>
     <span class="slm__diag-actions">
@@ -333,7 +333,7 @@ export function mount(root) {
     for (const attr of ['aria-label', 'placeholder', 'title']) {
       for (const node of root.querySelectorAll(`[data-msg-${attr}]`)) node.setAttribute(attr, t(node.getAttribute(`data-msg-${attr}`)));
     }
-    els.compatibility.innerHTML = t('Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy}) · ', { bluefy: BLUEFY_LINK });
+    els.compatibility.innerHTML = t('Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy})', { bluefy: BLUEFY_LINK });
     els.credits.innerHTML = t("Built on {lm3} (Light Master 3 protocol and maths) and {lm4} (Light Master 4 payloads and the app's coefficients), with notes from {notes}. Not affiliated with Opple.", CREDIT_LINKS);
     els['capture-hint'].textContent = t('Averages {samples} samples, about {seconds} seconds.', { samples: CAPTURE_SAMPLES, seconds: Math.round(CAPTURE_SAMPLES / 2) });
     els['status-text'].textContent = translate(statusMessage);
@@ -408,6 +408,7 @@ export function mount(root) {
 
   els['diag-toggle'].addEventListener('click', () => {
     els.diag.hidden = !els.diag.hidden;
+    els['diag-toggle'].setAttribute('aria-expanded', String(!els.diag.hidden));
     if (!els.diag.hidden) renderDiag(true);
   });
   els['diag-verbose'].checked = state.verbose;
@@ -432,7 +433,10 @@ export function mount(root) {
       toast('Select-all done - press copy', true);
     }
   });
-  if (params.get('debug')) els.diag.hidden = false;
+  if (params.get('debug')) {
+    els.diag.hidden = false;
+    els['diag-toggle'].setAttribute('aria-expanded', 'true');
+  }
 
   diag(`page loaded · secure=${typeof window !== 'undefined' && window.isSecureContext} · bluetooth API=${typeof navigator !== 'undefined' && !!navigator.bluetooth}`);
   if (typeof navigator !== 'undefined' && navigator.bluetooth && navigator.bluetooth.getAvailability) {
@@ -469,7 +473,6 @@ export function mount(root) {
     if (connected) els.help.open = false;
     updateMeasurementControls(connected);
     if (stateName === 'disconnected') {
-      els.model.hidden = true;
       els.battery.hidden = true;
       els.uncal.hidden = true;
       state.meterKey = null;
@@ -567,8 +570,6 @@ export function mount(root) {
       const content = e.detail.ui ?? message(e.detail.message);
       setStatus(e.detail.state, content);
       if (e.detail.state === 'connected') {
-        els.model.textContent = meter.modelName();
-        els.model.hidden = false;
         els.uncal.hidden = !!(meter.calibration && meter.calibration.kSensor);
         els.reset.hidden = true;
         state.meterKey = meterKey(meter.model, meter.device);
@@ -596,7 +597,6 @@ export function mount(root) {
     try {
       await meter.connect({ showAll });
       meter.startPolling(500);
-      toast(message(meter.calibration ? '{name} connected - calibration loaded' : '{name} connected', { name: meter.modelName() }));
     } catch (err) {
       if (state.meter === meter) state.meter = null;
       const cancelled = err && (err.name === 'NotFoundError' || /cancel/i.test(err.message));

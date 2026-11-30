@@ -69,7 +69,6 @@ export const METRIC_HELP = {
 
 const RU_MESSAGES = {
   'Light Meter': 'Люксметр',
-  'For OPPLE Light Master III and IV': 'Для OPPLE Light Master III и IV',
   'Measure illuminance, colour and flicker with an Opple Light Master III or IV over Bluetooth. Save readings and export CSV.': 'Измеряйте освещённость, цветность и мерцание с Opple Light Master III или IV по Bluetooth. Сохраняйте замеры и выгружайте CSV.',
   'Language': 'Язык',
   'Browser default': 'Как в браузере',
@@ -156,7 +155,8 @@ const RU_MESSAGES = {
   '(nothing yet)': '(записей пока нет)',
   'Diagnostics copied': 'Журнал диагностики скопирован',
   'Select-all done - press copy': 'Журнал выделен. Скопируйте его.',
-  'Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy}) · ': 'Opple Light Master 3 и 4 · Chrome, Edge или Android (iPhone: {bluefy}) · ',
+  'Compatibility and credits': 'Совместимость и источники',
+  'Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy})': 'Opple Light Master 3 и 4 · Chrome, Edge или Android (iPhone: {bluefy})',
   "Built on {lm3} (Light Master 3 protocol and maths) and {lm4} (Light Master 4 payloads and the app's coefficients), with notes from {notes}. Not affiliated with Opple.": 'Использованы {lm3} (протокол и расчёты Light Master 3), {lm4} (пакеты Light Master 4 и коэффициенты приложения) и заметки {notes}. Проект не связан с Opple.',
   'Web Bluetooth only runs on secure (https) pages.': 'Web Bluetooth работает только на защищённых страницах (HTTPS).',
   'This browser cannot talk to Bluetooth devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone, or in the <b>Bluefy</b> browser on iPhone/iPad.': 'Этот браузер не поддерживает Web Bluetooth. Откройте страницу в <b>Chrome</b> или <b>Edge</b> на компьютере или Android либо в <b>Bluefy</b> на iPhone или iPad.',
@@ -165,7 +165,6 @@ const RU_MESSAGES = {
   'Connecting to {name}': 'Подключение к {name}',
   'Reading sensor calibration': 'Чтение калибровки датчика',
   '{name} connected': '{name} подключён',
-  '{name} connected - calibration loaded': '{name} подключён. Калибровка загружена.',
   'Meter stopped answering - reconnecting': 'Прибор перестал отвечать. Повторное подключение.',
   'Link lost - reconnecting ({attempt}/{total})': 'Связь потеряна. Повторное подключение ({attempt}/{total}).',
   'Meter disconnected - press its button to wake it, then connect again': 'Прибор отключился. Нажмите его кнопку и подключитесь снова.',

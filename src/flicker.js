@@ -771,15 +771,19 @@ export function analyseFlicker(capture, period = DEFAULT_PERIOD) {
 }
 
 /**
- * Which period to try next: broad first, always. A low reading earns a fine
- * pass (resolution), a very high reading earns a fast pass (headroom); the
- * middle of the range is broad's home ground and needs no second pass.
+ * Which period to try next: broad first, always. Low frequencies and usable
+ * captures with modulation but no frequency get a longer fine pass. A very
+ * high reading gets a fast pass for headroom.
  * Returns null when the cascade is done.
  */
 export function nextPeriod(done, results) {
   if (!done.includes(FLICKER_PERIODS.broad)) return FLICKER_PERIODS.broad;
   const broad = results[FLICKER_PERIODS.broad];
-  if (!broad || broad.detected === false || !(broad.frequency > 0)) return null;
+  if (!broad || broad.detected === false) return null;
+  if (broad.frequency === 0 && broad.detected && !broad.lowSignal && !broad.saturated && !broad.pedestalSuspect && !broad.slack) {
+    return done.includes(FLICKER_PERIODS.fine) ? null : FLICKER_PERIODS.fine;
+  }
+  if (!(broad.frequency > 0)) return null;
   if (broad.frequency <= REFINE_BELOW_HZ && !done.includes(FLICKER_PERIODS.fine)) return FLICKER_PERIODS.fine;
   if (broad.frequency > CONFIRM_ABOVE_HZ && !done.includes(FLICKER_PERIODS.fast)) return FLICKER_PERIODS.fast;
   return null;
@@ -798,6 +802,7 @@ export function bestResult(results) {
 
   const preferred = (() => {
     if (!broad) return fine || fast || null;
+    if (broad.detected && broad.frequency === 0 && fine?.frequencyConfident && fine.risk !== 'unknown') return fine;
     // Low frequency: the fine pass's 6.8 Hz bins beat broad's 39 Hz ones.
     if (broad.frequency > 0 && broad.frequency <= REFINE_BELOW_HZ && fine && fine.detected) return fine;
     // Top of the range: keep the fast pass only if it confirms a fast reading.

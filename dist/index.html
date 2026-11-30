@@ -25,9 +25,8 @@
 }
 
 body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); background: #f5f5f5; }
-.slm .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 30px 0 22px; }
-.slm .page-head h1 { margin: 0; font-size: clamp(38px, 6vw, 60px); font-weight: 400; line-height: 1; }
-.slm .page-head p { margin: 8px 0 0; color: var(--slm-gray); font-size: 16px; }
+.slm .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 18px 0 12px; }
+.slm .page-head h1 { margin: 0; font-size: clamp(32px, 5vw, 44px); font-weight: 400; line-height: 1; }
 .slm__language { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .slm__language select { font: inherit; color: var(--slm-ink); background: var(--slm-surface); border: 1px solid var(--slm-border); border-radius: var(--slm-radius); padding: 6px 10px; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -108,12 +107,9 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__notice--reset b { color: var(--slm-ink); }
 
 /* connection row */
-.slm__connect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 22px; }
-.slm__connect-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-
-/* "Trouble connecting?" disclosure: a quiet link on its own row under the
-   primary button, holding the two fallbacks that used to sit in the row. */
-.slm__help { flex: 0 0 100%; }
+.slm__connect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
+.slm__connect > .slm__btn { padding: 10px 16px; }
+.slm__connect > .slm__help[open] { flex-basis: 100%; }
 .slm__help-toggle {
   display: inline-block; list-style: none; cursor: pointer;
   font-size: 13.5px; color: var(--slm-gray); text-decoration: underline; text-underline-offset: 3px; padding: 2px 0;
@@ -230,8 +226,10 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__x { border: 0; background: transparent; color: var(--slm-gray); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
 .slm__x:hover { color: var(--slm-ink); background: var(--slm-line); }
 
-.slm__foot { margin-top: 22px; font-size: 13px; color: var(--slm-gray); max-width: 82ch; }
-.slm__credits { margin-top: 6px; }
+.slm__foot { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--slm-gray); }
+.slm__foot > .slm__btn { min-height: 24px; }
+.slm__foot summary { list-style: none; }
+.slm__foot summary::-webkit-details-marker { display: none; }
 
 /* diagnostics */
 .slm__diag { margin-top: 16px; background: var(--slm-ink); color: #ededed; border-radius: 14px; padding: 12px 14px 14px; }
@@ -303,17 +301,8 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
   .slm__flicker .slm__wave-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .slm__flicker-body .slm__metrics:not(.slm__wave-stats) > :last-child { grid-column: 1 / -1; }
   .slm__log { padding: 18px 16px 20px; }
-  .slm__connect { flex-direction: column; align-items: stretch; }
-  .slm__btn--primary { text-align: center; }
-  /* Stacked column: a 100% flex-basis would size on the block axis, so reset it
-     and order the toggle directly under the primary button. */
-  .slm__connect-left { order: 1; }
-  .slm__help { order: 2; flex: 0 1 auto; }
-  .slm__status { order: 3; }
   .slm__help-panel { max-width: none; }
-  /* status: dot and text on one line, every chip together on the next */
-  .slm__status { width: 100%; gap: 6px 8px; }
-  .slm__status [data-el='status-text'] { flex: 1 1 calc(100% - 17px); }
+  .slm__status { gap: 6px 8px; }
   .slm__chip { font-size: 11.5px; padding: 3px 9px; }
   .slm__field--grow { flex-basis: 100%; }
   .slm__log-form .slm__btn { flex: 1 1 130px; }
@@ -2489,15 +2478,19 @@ function analyseFlicker(capture, period = DEFAULT_PERIOD) {
 }
 
 /**
- * Which period to try next: broad first, always. A low reading earns a fine
- * pass (resolution), a very high reading earns a fast pass (headroom); the
- * middle of the range is broad's home ground and needs no second pass.
+ * Which period to try next: broad first, always. Low frequencies and usable
+ * captures with modulation but no frequency get a longer fine pass. A very
+ * high reading gets a fast pass for headroom.
  * Returns null when the cascade is done.
  */
 function nextPeriod(done, results) {
   if (!done.includes(FLICKER_PERIODS.broad)) return FLICKER_PERIODS.broad;
   const broad = results[FLICKER_PERIODS.broad];
-  if (!broad || broad.detected === false || !(broad.frequency > 0)) return null;
+  if (!broad || broad.detected === false) return null;
+  if (broad.frequency === 0 && broad.detected && !broad.lowSignal && !broad.saturated && !broad.pedestalSuspect && !broad.slack) {
+    return done.includes(FLICKER_PERIODS.fine) ? null : FLICKER_PERIODS.fine;
+  }
+  if (!(broad.frequency > 0)) return null;
   if (broad.frequency <= REFINE_BELOW_HZ && !done.includes(FLICKER_PERIODS.fine)) return FLICKER_PERIODS.fine;
   if (broad.frequency > CONFIRM_ABOVE_HZ && !done.includes(FLICKER_PERIODS.fast)) return FLICKER_PERIODS.fast;
   return null;
@@ -2516,6 +2509,7 @@ function bestResult(results) {
 
   const preferred = (() => {
     if (!broad) return fine || fast || null;
+    if (broad.detected && broad.frequency === 0 && fine?.frequencyConfident && fine.risk !== 'unknown') return fine;
     // Low frequency: the fine pass's 6.8 Hz bins beat broad's 39 Hz ones.
     if (broad.frequency > 0 && broad.frequency <= REFINE_BELOW_HZ && fine && fine.detected) return fine;
     // Top of the range: keep the fast pass only if it confirms a fast reading.
@@ -2999,10 +2993,8 @@ class OppleMeter extends EventTarget {
   }
 
   /**
-   * The Opple app's three-stage cascade. No single sampling mode resolves both
-   * mains-frequency PWM and switching ripple, so it starts broad and escalates
-   * only when the broad pass says the flicker is fast. `onStage` reports each
-   * pass so the UI can show progress.
+   * Start with the broad sampling mode and use a longer or faster pass when
+   * needed. `onStage` reports each pass so the UI can show progress.
    */
   async measureFlicker({ onStage = () => {} } = {}) {
     const wasPolling = !!this.pollTimer;
@@ -3336,7 +3328,6 @@ const METRIC_HELP = {
 
 const RU_MESSAGES = {
   'Light Meter': 'Люксметр',
-  'For OPPLE Light Master III and IV': 'Для OPPLE Light Master III и IV',
   'Measure illuminance, colour and flicker with an Opple Light Master III or IV over Bluetooth. Save readings and export CSV.': 'Измеряйте освещённость, цветность и мерцание с Opple Light Master III или IV по Bluetooth. Сохраняйте замеры и выгружайте CSV.',
   'Language': 'Язык',
   'Browser default': 'Как в браузере',
@@ -3423,7 +3414,8 @@ const RU_MESSAGES = {
   '(nothing yet)': '(записей пока нет)',
   'Diagnostics copied': 'Журнал диагностики скопирован',
   'Select-all done - press copy': 'Журнал выделен. Скопируйте его.',
-  'Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy}) · ': 'Opple Light Master 3 и 4 · Chrome, Edge или Android (iPhone: {bluefy}) · ',
+  'Compatibility and credits': 'Совместимость и источники',
+  'Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy})': 'Opple Light Master 3 и 4 · Chrome, Edge или Android (iPhone: {bluefy})',
   "Built on {lm3} (Light Master 3 protocol and maths) and {lm4} (Light Master 4 payloads and the app's coefficients), with notes from {notes}. Not affiliated with Opple.": 'Использованы {lm3} (протокол и расчёты Light Master 3), {lm4} (пакеты Light Master 4 и коэффициенты приложения) и заметки {notes}. Проект не связан с Opple.',
   'Web Bluetooth only runs on secure (https) pages.': 'Web Bluetooth работает только на защищённых страницах (HTTPS).',
   'This browser cannot talk to Bluetooth devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone, or in the <b>Bluefy</b> browser on iPhone/iPad.': 'Этот браузер не поддерживает Web Bluetooth. Откройте страницу в <b>Chrome</b> или <b>Edge</b> на компьютере или Android либо в <b>Bluefy</b> на iPhone или iPad.',
@@ -3432,7 +3424,6 @@ const RU_MESSAGES = {
   'Connecting to {name}': 'Подключение к {name}',
   'Reading sensor calibration': 'Чтение калибровки датчика',
   '{name} connected': '{name} подключён',
-  '{name} connected - calibration loaded': '{name} подключён. Калибровка загружена.',
   'Meter stopped answering - reconnecting': 'Прибор перестал отвечать. Повторное подключение.',
   'Link lost - reconnecting ({attempt}/{total})': 'Связь потеряна. Повторное подключение ({attempt}/{total}).',
   'Meter disconnected - press its button to wake it, then connect again': 'Прибор отключился. Нажмите его кнопку и подключитесь снова.',
@@ -3733,10 +3724,7 @@ const CREDIT_LINKS = {
 function template() {
   return `
 <header class="page-head">
-  <div>
-    <h1>${msg("Light Meter")}</h1>
-    <p>${msg("For OPPLE Light Master III and IV")}</p>
-  </div>
+  <h1>${msg("Light Meter")}</h1>
   <label class="slm__language">
     <span>${msg("Language")}</span>
     <select data-el="language">
@@ -3749,14 +3737,11 @@ function template() {
 <div class="slm__notice" data-el="support" hidden></div>
 
 <section class="slm__connect" ${msgAttr("aria-label", "Meter connection")}>
-  <div class="slm__connect-left">
-    <button class="slm__btn slm__btn--primary" type="button" data-el="connect">${msg("Connect light meter")}</button>
-    <button class="slm__btn slm__btn--ghost" type="button" data-el="disconnect" hidden>${msg("Disconnect")}</button>
-  </div>
+  <button class="slm__btn slm__btn--primary" type="button" data-el="connect">${msg("Connect light meter")}</button>
+  <button class="slm__btn slm__btn--ghost" type="button" data-el="disconnect" hidden>${msg("Disconnect")}</button>
   <div class="slm__status">
     <span class="slm__dot" data-el="dot"></span>
     <span data-el="status-text"></span>
-    <span class="slm__chip" data-el="model" hidden></span>
     <span class="slm__chip" data-el="battery" hidden></span>
     <span class="slm__chip slm__chip--warn" data-el="uncal" hidden ${msgAttr("title", "The meter did not return its calibration factors - readings are raw")}>${msg("uncalibrated")}</span>
     <span class="slm__chip" data-el="luxcal-chip" hidden ${msgAttr("title", "Your lux calibration for this meter is applied")}></span>
@@ -3888,11 +3873,17 @@ function template() {
 </section>
 
 <footer class="slm__foot">
-  <p><span data-el="compatibility"></span><button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle">${msg("Diagnostics")}</button></p>
-  <p class="slm__credits" data-el="credits"></p>
+  <button type="button" class="slm__btn slm__btn--link" data-el="diag-toggle" aria-expanded="false" aria-controls="slm-diagnostics">${msg("Diagnostics")}</button>
+  <details>
+    <summary class="slm__question" ${msgAttr("aria-label", "Compatibility and credits")}>?</summary>
+    <div class="slm__help-panel">
+      <p data-el="compatibility"></p>
+      <p data-el="credits"></p>
+    </div>
+  </details>
 </footer>
 
-<section class="slm__diag" data-el="diag" hidden ${msgAttr("aria-label", "Diagnostics")}>
+<section class="slm__diag" id="slm-diagnostics" data-el="diag" hidden ${msgAttr("aria-label", "Diagnostics")}>
   <div class="slm__diag-bar">
     <b>${msg("Diagnostics")}</b>
     <span class="slm__diag-actions">
@@ -3957,7 +3948,7 @@ function mount(root) {
     for (const attr of ['aria-label', 'placeholder', 'title']) {
       for (const node of root.querySelectorAll(`[data-msg-${attr}]`)) node.setAttribute(attr, t(node.getAttribute(`data-msg-${attr}`)));
     }
-    els.compatibility.innerHTML = t('Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy}) · ', { bluefy: BLUEFY_LINK });
+    els.compatibility.innerHTML = t('Opple Light Master 3 and 4 · Chrome, Edge or Android (iPhone: {bluefy})', { bluefy: BLUEFY_LINK });
     els.credits.innerHTML = t("Built on {lm3} (Light Master 3 protocol and maths) and {lm4} (Light Master 4 payloads and the app's coefficients), with notes from {notes}. Not affiliated with Opple.", CREDIT_LINKS);
     els['capture-hint'].textContent = t('Averages {samples} samples, about {seconds} seconds.', { samples: CAPTURE_SAMPLES, seconds: Math.round(CAPTURE_SAMPLES / 2) });
     els['status-text'].textContent = translate(statusMessage);
@@ -4032,6 +4023,7 @@ function mount(root) {
 
   els['diag-toggle'].addEventListener('click', () => {
     els.diag.hidden = !els.diag.hidden;
+    els['diag-toggle'].setAttribute('aria-expanded', String(!els.diag.hidden));
     if (!els.diag.hidden) renderDiag(true);
   });
   els['diag-verbose'].checked = state.verbose;
@@ -4056,7 +4048,10 @@ function mount(root) {
       toast('Select-all done - press copy', true);
     }
   });
-  if (params.get('debug')) els.diag.hidden = false;
+  if (params.get('debug')) {
+    els.diag.hidden = false;
+    els['diag-toggle'].setAttribute('aria-expanded', 'true');
+  }
 
   diag(`page loaded · secure=${typeof window !== 'undefined' && window.isSecureContext} · bluetooth API=${typeof navigator !== 'undefined' && !!navigator.bluetooth}`);
   if (typeof navigator !== 'undefined' && navigator.bluetooth && navigator.bluetooth.getAvailability) {
@@ -4093,7 +4088,6 @@ function mount(root) {
     if (connected) els.help.open = false;
     updateMeasurementControls(connected);
     if (stateName === 'disconnected') {
-      els.model.hidden = true;
       els.battery.hidden = true;
       els.uncal.hidden = true;
       state.meterKey = null;
@@ -4191,8 +4185,6 @@ function mount(root) {
       const content = e.detail.ui ?? message(e.detail.message);
       setStatus(e.detail.state, content);
       if (e.detail.state === 'connected') {
-        els.model.textContent = meter.modelName();
-        els.model.hidden = false;
         els.uncal.hidden = !!(meter.calibration && meter.calibration.kSensor);
         els.reset.hidden = true;
         state.meterKey = meterKey(meter.model, meter.device);
@@ -4220,7 +4212,6 @@ function mount(root) {
     try {
       await meter.connect({ showAll });
       meter.startPolling(500);
-      toast(message(meter.calibration ? '{name} connected - calibration loaded' : '{name} connected', { name: meter.modelName() }));
     } catch (err) {
       if (state.meter === meter) state.meter = null;
       const cancelled = err && (err.name === 'NotFoundError' || /cancel/i.test(err.message));

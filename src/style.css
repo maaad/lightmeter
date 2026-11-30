@@ -13,9 +13,8 @@
 }
 
 body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); background: #f5f5f5; }
-.slm .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 30px 0 22px; }
-.slm .page-head h1 { margin: 0; font-size: clamp(38px, 6vw, 60px); font-weight: 400; line-height: 1; }
-.slm .page-head p { margin: 8px 0 0; color: var(--slm-gray); font-size: 16px; }
+.slm .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 18px 0 12px; }
+.slm .page-head h1 { margin: 0; font-size: clamp(32px, 5vw, 44px); font-weight: 400; line-height: 1; }
 .slm__language { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .slm__language select { font: inherit; color: var(--slm-ink); background: var(--slm-surface); border: 1px solid var(--slm-border); border-radius: var(--slm-radius); padding: 6px 10px; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -96,12 +95,9 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__notice--reset b { color: var(--slm-ink); }
 
 /* connection row */
-.slm__connect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 22px; }
-.slm__connect-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-
-/* "Trouble connecting?" disclosure: a quiet link on its own row under the
-   primary button, holding the two fallbacks that used to sit in the row. */
-.slm__help { flex: 0 0 100%; }
+.slm__connect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
+.slm__connect > .slm__btn { padding: 10px 16px; }
+.slm__connect > .slm__help[open] { flex-basis: 100%; }
 .slm__help-toggle {
   display: inline-block; list-style: none; cursor: pointer;
   font-size: 13.5px; color: var(--slm-gray); text-decoration: underline; text-underline-offset: 3px; padding: 2px 0;
@@ -218,8 +214,10 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
 .slm__x { border: 0; background: transparent; color: var(--slm-gray); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
 .slm__x:hover { color: var(--slm-ink); background: var(--slm-line); }
 
-.slm__foot { margin-top: 22px; font-size: 13px; color: var(--slm-gray); max-width: 82ch; }
-.slm__credits { margin-top: 6px; }
+.slm__foot { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--slm-gray); }
+.slm__foot > .slm__btn { min-height: 24px; }
+.slm__foot summary { list-style: none; }
+.slm__foot summary::-webkit-details-marker { display: none; }
 
 /* diagnostics */
 .slm__diag { margin-top: 16px; background: var(--slm-ink); color: #ededed; border-radius: 14px; padding: 12px 14px 14px; }
@@ -291,17 +289,8 @@ body { margin: 0; font-family: var(--slm-font); color: var(--slm-ink); backgroun
   .slm__flicker .slm__wave-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .slm__flicker-body .slm__metrics:not(.slm__wave-stats) > :last-child { grid-column: 1 / -1; }
   .slm__log { padding: 18px 16px 20px; }
-  .slm__connect { flex-direction: column; align-items: stretch; }
-  .slm__btn--primary { text-align: center; }
-  /* Stacked column: a 100% flex-basis would size on the block axis, so reset it
-     and order the toggle directly under the primary button. */
-  .slm__connect-left { order: 1; }
-  .slm__help { order: 2; flex: 0 1 auto; }
-  .slm__status { order: 3; }
   .slm__help-panel { max-width: none; }
-  /* status: dot and text on one line, every chip together on the next */
-  .slm__status { width: 100%; gap: 6px 8px; }
-  .slm__status [data-el='status-text'] { flex: 1 1 calc(100% - 17px); }
+  .slm__status { gap: 6px 8px; }
   .slm__chip { font-size: 11.5px; padding: 3px 9px; }
   .slm__field--grow { flex-basis: 100%; }
   .slm__log-form .slm__btn { flex: 1 1 130px; }

@@ -214,6 +214,36 @@ test('the cascade refines low readings and confirms high ones, never aliases the
   assert.equal(bestResult({ 25: empty, 146: empty }).detected, false);
 });
 
+test('a usable capture without a frequency gets one longer pass', () => {
+  const { broad, fine } = FLICKER_PERIODS;
+  const capture = (period) => {
+    const fs = sampleRateFor(period);
+    let seed = 1;
+    const waveform = Array.from({ length: FLICKER_SAMPLES }, (_, i) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = 10 * (seed / 2 ** 32 - 0.5);
+      return Math.round(100 + Math.sin(2 * Math.PI * 100 * i / fs) + noise);
+    });
+    return analyseFlicker({ waveform, range: 2, model: 'lm4' }, period);
+  };
+
+  const first = capture(broad);
+  const longer = capture(fine);
+  assert.equal(first.detected, true);
+  assert.equal(first.frequency, 0);
+  assert.equal(nextPeriod([broad], { [broad]: first }), fine);
+  assert.equal(nextPeriod([broad, fine], { [broad]: first }), null);
+  assert.ok(Math.abs(longer.frequency - 100) < longer.resolution);
+  assert.equal(bestResult({ [broad]: first, [fine]: longer }), longer);
+  assert.equal(bestResult({ [broad]: first }), first);
+  assert.equal(bestResult({ [broad]: first, [fine]: { ...longer, frequencyConfident: false } }), first);
+  assert.equal(bestResult({ [broad]: first, [fine]: { ...longer, risk: 'unknown' } }), first);
+
+  for (const flag of ['lowSignal', 'saturated', 'pedestalSuspect', 'slack']) {
+    assert.equal(nextPeriod([broad], { [broad]: { ...first, [flag]: true } }), null);
+  }
+});
+
 
 test('risk chart plots the reading where the risk verdict says it should', () => {
   // The chart and the badge must never disagree, so the test is: does the dot
